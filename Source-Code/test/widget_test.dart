@@ -252,6 +252,10 @@ void main() {
     await tester.tap(find.text('Reports').last);
     await tester.pumpAndSettle();
     expect(find.text('TASK COMPLETION'), findsOneWidget);
+    expect(find.text('Home safety audit'), findsOneWidget);
+    expect(find.text('2 of 44 items checked'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('2/7 checked'), 200);
+    expect(find.text('2/7 checked'), findsOneWidget);
   });
 
   testWidgets('Tasks screen supports filtering and adding a task',

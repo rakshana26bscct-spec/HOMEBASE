@@ -216,7 +216,11 @@ class _HomebaseAppState extends State<HomebaseApp> {
         onToggleTask: _toggleTask,
         onAddTask: _addTask,
       ),
-      ReportsScreen(tasks: _tasks),
+      ReportsScreen(
+        tasks: _tasks,
+        rooms: [...HomeRoom.defaultNames, ..._customRooms],
+        refreshToken: _hazardRefreshToken,
+      ),
     ];
 
     final Widget startupScreen;

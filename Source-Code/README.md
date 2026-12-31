@@ -37,5 +37,6 @@ Fix List > Hazards and choose its local time (9:00 AM by default). Reminders are
 cancelled when no unchecked hazards remain. Each unchecked hazard can also have
 its own one-time re-check notification, scheduled for a chosen date and time;
 scheduled re-checks appear on the hazard and are cancelled when the repair is
-marked complete.
+marked complete. Reports summarize room audit progress, follow-up items, and
+risk ratings alongside household task completion.
 
