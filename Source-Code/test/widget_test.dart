@@ -21,10 +21,19 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('A little easier to care for home.'), findsOneWidget);
+    expect(find.text('My Home'), findsOneWidget);
+    expect(find.text('Aging Parent'), findsOneWidget);
+    expect(find.text('Client'), findsOneWidget);
+    await tester.tap(find.text('Aging Parent'));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Get started'));
     await tester.tap(find.text('Get started'));
     await tester.pumpAndSettle();
 
+    expect(
+      (await SharedPreferences.getInstance()).getString('homebase.user_option'),
+      'agingParent',
+    );
     expect(
       (await SharedPreferences.getInstance())
           .getBool('homebase.onboarding_seen'),
@@ -37,12 +46,18 @@ void main() {
     expect(find.text('Spaces'), findsOneWidget);
     expect(find.text('Profile'), findsOneWidget);
     expect(find.text('Make yourself at home.'), findsOneWidget);
+
+    await tester.tap(find.text('Profile').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Aging Parent'), findsOneWidget);
   });
 
   testWidgets('Tasks screen supports filtering and adding a task',
       (tester) async {
     await tester.pumpWidget(const HomebaseApp());
     await tester.pump(const Duration(milliseconds: 1600));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('My Home'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Get started'));
     await tester.tap(find.text('Get started'));

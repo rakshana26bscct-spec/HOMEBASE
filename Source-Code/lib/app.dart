@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'models/home_role.dart';
 import 'models/home_task.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/onboarding_screen.dart';
@@ -23,6 +24,7 @@ class HomebaseApp extends StatefulWidget {
 class _HomebaseAppState extends State<HomebaseApp> {
   int _selectedIndex = 0;
   List<HomeTask> _tasks = HomeTask.samples;
+  HomeRole? _selectedRole;
   bool _startupReady = false;
   bool _hasSeenOnboarding = false;
   bool _splashComplete = false;
@@ -54,10 +56,13 @@ class _HomebaseAppState extends State<HomebaseApp> {
               .toList();
       final hasSeenOnboarding =
           preferences.getBool('homebase.onboarding_seen') ?? false;
+      final selectedRole =
+          HomeRole.fromStorage(preferences.getString('homebase.user_option'));
       if (mounted) {
         setState(() {
           _tasks = tasks;
-          _hasSeenOnboarding = hasSeenOnboarding;
+          _selectedRole = selectedRole;
+          _hasSeenOnboarding = hasSeenOnboarding && selectedRole != null;
         });
       }
     } on Object catch (error) {
@@ -67,12 +72,27 @@ class _HomebaseAppState extends State<HomebaseApp> {
     }
   }
 
-  Future<void> _completeOnboarding() async {
+  void _selectRole(HomeRole role) {
+    setState(() => _selectedRole = role);
+  }
+
+  Future<void> _completeOnboarding(HomeRole role) async {
     try {
       final preferences = await SharedPreferences.getInstance();
-      final saved = await preferences.setBool('homebase.onboarding_seen', true);
-      if (!saved) throw StateError('The device did not save your preference.');
-      if (mounted) setState(() => _hasSeenOnboarding = true);
+      final roleSaved =
+          await preferences.setString('homebase.user_option', role.name);
+      if (!roleSaved) throw StateError('The device did not save your option.');
+      final onboardingSaved =
+          await preferences.setBool('homebase.onboarding_seen', true);
+      if (!onboardingSaved) {
+        throw StateError('The device did not save your preference.');
+      }
+      if (mounted) {
+        setState(() {
+          _selectedRole = role;
+          _hasSeenOnboarding = true;
+        });
+      }
     } on Object catch (error) {
       _showStorageError('Could not save your preference: $error');
     }
@@ -142,7 +162,7 @@ class _HomebaseAppState extends State<HomebaseApp> {
         onAddTask: _addTask,
       ),
       const SpacesScreen(),
-      const ProfileScreen(),
+      ProfileScreen(selectedRole: _selectedRole),
     ];
 
     final Widget startupScreen;
@@ -151,6 +171,8 @@ class _HomebaseAppState extends State<HomebaseApp> {
     } else if (!_hasSeenOnboarding) {
       startupScreen = OnboardingScreen(
         key: const ValueKey('homebase-onboarding'),
+        selectedRole: _selectedRole,
+        onRoleSelected: _selectRole,
         onGetStarted: _completeOnboarding,
       );
     } else {

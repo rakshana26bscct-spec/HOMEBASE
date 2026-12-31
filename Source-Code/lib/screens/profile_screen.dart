@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../models/home_role.dart';
 import '../theme/app_theme.dart';
 
 class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({super.key});
+  const ProfileScreen({super.key, required this.selectedRole});
+
+  final HomeRole? selectedRole;
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +45,7 @@ class ProfileScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'My home',
+                      'HOMEBASE',
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 19,
@@ -64,6 +67,11 @@ class ProfileScreen extends StatelessWidget {
             icon: Icons.meeting_room_outlined,
             title: 'Spaces',
             detail: '4 rooms in your home',
+          ),
+          _InfoTile(
+            icon: Icons.person_outline_rounded,
+            title: 'Home profile',
+            detail: selectedRole?.label ?? 'Not selected',
           ),
           _InfoTile(
             icon: Icons.checklist_rounded,

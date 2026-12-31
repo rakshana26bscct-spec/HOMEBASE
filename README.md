@@ -10,8 +10,8 @@ still needs attention from a simple dashboard.
   household to-dos.
 - **Welcome splash:** A short, animated HOMEBASE intro that leads into the
   dashboard.
-- **Onboarding:** A first-launch introduction to household tasks, room
-  organization, and offline storage.
+- **Onboarding:** A first-launch introduction with profiles for My Home, Aging
+  Parent, or Client.
 - **Task list:** Add tasks, assign them to a room, mark them complete, and
   filter between all, to-do, and completed items.
 - **Spaces:** Browse a simple overview of the kitchen, living room, bedroom,

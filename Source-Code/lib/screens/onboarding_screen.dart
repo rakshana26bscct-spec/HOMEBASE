@@ -1,17 +1,23 @@
 import 'package:flutter/material.dart';
 
+import '../models/home_role.dart';
 import '../theme/app_theme.dart';
 
 class OnboardingScreen extends StatelessWidget {
   const OnboardingScreen({
     super.key,
+    required this.selectedRole,
+    required this.onRoleSelected,
     required this.onGetStarted,
   });
 
-  final VoidCallback onGetStarted;
+  final HomeRole? selectedRole;
+  final ValueChanged<HomeRole> onRoleSelected;
+  final ValueChanged<HomeRole> onGetStarted;
 
   @override
   Widget build(BuildContext context) {
+    final role = selectedRole;
     return Scaffold(
       backgroundColor: AppTheme.background,
       body: SafeArea(
@@ -64,6 +70,37 @@ class OnboardingScreen extends StatelessWidget {
                     height: 1.45,
                   ),
             ),
+            const SizedBox(height: 18),
+            Text(
+              'Who are you using HOMEBASE for?',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: AppTheme.ink,
+                    fontWeight: FontWeight.w700,
+                  ),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: HomeRole.values.map((option) {
+                return ChoiceChip(
+                  label: Text(option.label),
+                  selected: selectedRole == option,
+                  onSelected: (selected) {
+                    if (selected) onRoleSelected(option);
+                  },
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              selectedRole?.description ??
+                  'Choose an option to set up your home profile.',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: AppTheme.muted,
+                    height: 1.35,
+                  ),
+            ),
             const SizedBox(height: 20),
             const _BenefitRow(
               icon: Icons.checklist_rounded,
@@ -86,7 +123,7 @@ class OnboardingScreen extends StatelessWidget {
             SizedBox(
               height: 54,
               child: FilledButton(
-                onPressed: onGetStarted,
+                onPressed: role == null ? null : () => onGetStarted(role),
                 child: const Text('Get started'),
               ),
             ),
