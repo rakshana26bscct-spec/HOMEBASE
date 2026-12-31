@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/fall_hazard_check.dart';
 import '../models/home_room.dart';
 import '../services/hazard_audit_storage_keys.dart';
+import '../services/safety_reminder_service.dart';
 import '../theme/app_theme.dart';
 
 class HazardFixListPanel extends StatefulWidget {
@@ -26,6 +27,10 @@ class _HazardFixListPanelState extends State<HazardFixListPanel> {
   final Set<String> _resolvingRooms = {};
   bool _isLoading = true;
   String? _loadError;
+  bool _reminderEnabled = false;
+  int _reminderHour = 9;
+  int _reminderMinute = 0;
+  String? _reminderError;
 
   @override
   void initState() {
@@ -84,12 +89,31 @@ class _HazardFixListPanelState extends State<HazardFixListPanel> {
         }
       }
 
+      final reminderEnabled = preferences.getBool(
+            SafetyReminderService.enabledPreferenceKey,
+          ) ??
+          false;
+      final reminderHour = preferences.getInt(
+            SafetyReminderService.hourPreferenceKey,
+          ) ??
+          9;
+      final reminderMinute = preferences.getInt(
+            SafetyReminderService.minutePreferenceKey,
+          ) ??
+          0;
+
       if (mounted) {
         setState(() {
           _hazards = hazards;
+          _reminderEnabled = reminderEnabled;
+          _reminderHour = reminderHour;
+          _reminderMinute = reminderMinute;
           _loadError = null;
           _isLoading = false;
         });
+      }
+      if (reminderEnabled && SafetyReminderService.instance.isSupported) {
+        await _syncReminder(hazards.length);
       }
     } on Object catch (error) {
       if (mounted) {
@@ -112,6 +136,123 @@ class _HazardFixListPanelState extends State<HazardFixListPanel> {
   String _itemKey(_HazardFixItem item) =>
       'fix-hazard-${Uri.encodeComponent(item.room)}-${item.check.id}';
 
+  Future<void> _syncReminder(int pendingHazardCount) async {
+    try {
+      await SafetyReminderService.instance.scheduleDaily(
+        hour: _reminderHour,
+        minute: _reminderMinute,
+        pendingHazardCount: pendingHazardCount,
+      );
+      if (mounted) setState(() => _reminderError = null);
+    } on Object catch (error) {
+      if (mounted) {
+        setState(() => _reminderError = 'Could not schedule reminder: $error');
+      }
+    }
+  }
+
+  Future<void> _setReminderEnabled(bool enabled) async {
+    final service = SafetyReminderService.instance;
+    try {
+      if (enabled && !await service.requestPermission()) {
+        throw StateError('Notification permission was not granted.');
+      }
+
+      final preferences = await SharedPreferences.getInstance();
+      final previousValue = _reminderEnabled;
+      final saved = await preferences.setBool(
+        SafetyReminderService.enabledPreferenceKey,
+        enabled,
+      );
+      if (!saved) throw StateError('The device did not save this setting.');
+
+      try {
+        if (enabled) {
+          await service.scheduleDaily(
+            hour: _reminderHour,
+            minute: _reminderMinute,
+            pendingHazardCount: _hazards.length,
+          );
+        } else {
+          await service.cancel();
+        }
+      } on Object {
+        await preferences.setBool(
+          SafetyReminderService.enabledPreferenceKey,
+          previousValue,
+        );
+        rethrow;
+      }
+
+      if (mounted) {
+        setState(() {
+          _reminderEnabled = enabled;
+          _reminderError = null;
+        });
+      }
+    } on Object catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not update reminder: $error')),
+        );
+      }
+    }
+  }
+
+  Future<void> _selectReminderTime() async {
+    final selectedTime = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: _reminderHour, minute: _reminderMinute),
+    );
+    if (selectedTime == null || !mounted) return;
+
+    final preferences = await SharedPreferences.getInstance();
+    final previousHour = _reminderHour;
+    final previousMinute = _reminderMinute;
+    try {
+      final hourSaved = await preferences.setInt(
+        SafetyReminderService.hourPreferenceKey,
+        selectedTime.hour,
+      );
+      final minuteSaved = await preferences.setInt(
+        SafetyReminderService.minutePreferenceKey,
+        selectedTime.minute,
+      );
+      if (!hourSaved || !minuteSaved) {
+        throw StateError('The device did not save this setting.');
+      }
+
+      if (_reminderEnabled) {
+        await SafetyReminderService.instance.scheduleDaily(
+          hour: selectedTime.hour,
+          minute: selectedTime.minute,
+          pendingHazardCount: _hazards.length,
+        );
+      }
+      if (mounted) {
+        setState(() {
+          _reminderHour = selectedTime.hour;
+          _reminderMinute = selectedTime.minute;
+          _reminderError = null;
+        });
+      }
+    } on Object catch (error) {
+      await preferences.setInt(
+        SafetyReminderService.hourPreferenceKey,
+        previousHour,
+      );
+      await preferences.setInt(
+        SafetyReminderService.minutePreferenceKey,
+        previousMinute,
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not update reminder time: $error')),
+        );
+      }
+    }
+  }
+
   Future<void> _markRepairComplete(_HazardFixItem item) async {
     if (_resolvingRooms.contains(item.room)) return;
     setState(() => _resolvingRooms.add(item.room));
@@ -131,6 +272,7 @@ class _HazardFixListPanelState extends State<HazardFixListPanel> {
           );
         });
       }
+      if (_reminderEnabled) await _syncReminder(_hazards.length);
     } on Object catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -166,8 +308,68 @@ class _HazardFixListPanelState extends State<HazardFixListPanel> {
             ],
           ),
         ),
+        _buildReminderCard(),
         Expanded(child: _buildHazardList()),
       ],
+    );
+  }
+
+  Widget _buildReminderCard() {
+    final service = SafetyReminderService.instance;
+    if (!service.isSupported) {
+      return const Padding(
+        padding: EdgeInsets.fromLTRB(22, 0, 22, 12),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: Text(
+            'Daily safety reminders are available on Android.',
+            style: TextStyle(color: AppTheme.muted),
+          ),
+        ),
+      );
+    }
+
+    final reminderTime = TimeOfDay(
+      hour: _reminderHour,
+      minute: _reminderMinute,
+    ).format(context);
+    final description = _hazards.isEmpty
+        ? 'No open hazards. Reminders resume if a safety item needs attention.'
+        : _reminderEnabled
+            ? 'A daily summary of ${_hazards.length} pending ${_hazards.length == 1 ? 'improvement' : 'improvements'}.'
+            : 'Get a daily reminder about pending safety improvements.';
+
+    return Card(
+      margin: const EdgeInsets.fromLTRB(22, 0, 22, 12),
+      child: Column(
+        children: [
+          SwitchListTile(
+            key: const ValueKey('safety-reminder-toggle'),
+            value: _reminderEnabled,
+            onChanged: _setReminderEnabled,
+            title: const Text('Daily safety reminder'),
+            subtitle: Text(description),
+            activeColor: AppTheme.orange,
+          ),
+          ListTile(
+            key: const ValueKey('safety-reminder-time'),
+            dense: true,
+            title: const Text('Reminder time'),
+            trailing: TextButton(
+              onPressed: _selectReminderTime,
+              child: Text(reminderTime),
+            ),
+          ),
+          if (_reminderError != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: Text(
+                _reminderError!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ),
+        ],
+      ),
     );
   }
 

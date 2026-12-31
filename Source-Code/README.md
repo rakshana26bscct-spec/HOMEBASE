@@ -32,5 +32,7 @@ ratings, notes, and room details. Room details and audit progress are saved
 locally per room. The Fix List has a Hazards view for unchecked room-audit
 items, with suggested fixes and a mark-repair-complete action. On Android, attach
 hazard photos from the gallery or camera; attachments are stored locally on the
-device.
+device. Android users can opt in to a daily safety-improvement reminder from
+Fix List > Hazards and choose its local time (9:00 AM by default). Reminders are
+cancelled when no unchecked hazards remain.
 

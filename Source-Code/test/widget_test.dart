@@ -204,6 +204,16 @@ void main() {
     await tester.tap(find.text('Hazards'));
     await tester.pumpAndSettle();
     expect(find.text('Hazards to fix'), findsOneWidget);
+    expect(find.text('Daily safety reminder'), findsOneWidget);
+    expect(find.text('9:00 AM'), findsOneWidget);
+    expect(
+      tester
+          .widget<SwitchListTile>(
+            find.byKey(const ValueKey('safety-reminder-toggle')),
+          )
+          .value,
+      isFalse,
+    );
     expect(
       find.text('Rugs and mats are secure and lie flat.'),
       findsWidgets,
