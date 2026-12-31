@@ -20,6 +20,16 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1600));
     await tester.pumpAndSettle();
 
+    expect(find.text('A little easier to care for home.'), findsOneWidget);
+    await tester.ensureVisible(find.text('Get started'));
+    await tester.tap(find.text('Get started'));
+    await tester.pumpAndSettle();
+
+    expect(
+      (await SharedPreferences.getInstance())
+          .getBool('homebase.onboarding_seen'),
+      isTrue,
+    );
     expect(find.text('HOMEBASE'), findsOneWidget);
     expect(find.text('A little more at home.'), findsNothing);
     expect(find.text('Home'), findsOneWidget);
@@ -33,6 +43,9 @@ void main() {
       (tester) async {
     await tester.pumpWidget(const HomebaseApp());
     await tester.pump(const Duration(milliseconds: 1600));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Get started'));
+    await tester.tap(find.text('Get started'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Tasks').last);

@@ -20,6 +20,7 @@ For Android:
 flutter build apk --release
 ```
 
-The app starts with example household tasks. Add tasks, mark them complete,
-and filter the list by status.
+On first launch, a brief introduction explains the app before you begin. The
+app starts with example household tasks. Add tasks, mark them complete, and
+filter the list by status.
 

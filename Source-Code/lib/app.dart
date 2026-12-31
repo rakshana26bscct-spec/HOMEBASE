@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'models/home_task.dart';
 import 'screens/dashboard_screen.dart';
+import 'screens/onboarding_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/spaces_screen.dart';
 import 'screens/splash_screen.dart';
@@ -22,6 +23,8 @@ class HomebaseApp extends StatefulWidget {
 class _HomebaseAppState extends State<HomebaseApp> {
   int _selectedIndex = 0;
   List<HomeTask> _tasks = HomeTask.samples;
+  bool _startupReady = false;
+  bool _hasSeenOnboarding = false;
   bool _splashComplete = false;
   Timer? _splashTimer;
 
@@ -44,14 +47,34 @@ class _HomebaseAppState extends State<HomebaseApp> {
     try {
       final preferences = await SharedPreferences.getInstance();
       final savedTasks = preferences.getString('homebase.tasks');
-      if (savedTasks == null) return;
-      final decoded = jsonDecode(savedTasks) as List<dynamic>;
-      final tasks = decoded
-          .map((task) => HomeTask.fromJson(task as Map<String, dynamic>))
-          .toList();
-      if (mounted) setState(() => _tasks = tasks);
+      final tasks = savedTasks == null
+          ? _tasks
+          : (jsonDecode(savedTasks) as List<dynamic>)
+              .map((task) => HomeTask.fromJson(task as Map<String, dynamic>))
+              .toList();
+      final hasSeenOnboarding =
+          preferences.getBool('homebase.onboarding_seen') ?? false;
+      if (mounted) {
+        setState(() {
+          _tasks = tasks;
+          _hasSeenOnboarding = hasSeenOnboarding;
+        });
+      }
     } on Object catch (error) {
-      _showStorageError('Could not load your saved tasks: $error');
+      _showStorageError('Could not load your saved home details: $error');
+    } finally {
+      if (mounted) setState(() => _startupReady = true);
+    }
+  }
+
+  Future<void> _completeOnboarding() async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      final saved = await preferences.setBool('homebase.onboarding_seen', true);
+      if (!saved) throw StateError('The device did not save your preference.');
+      if (mounted) setState(() => _hasSeenOnboarding = true);
+    } on Object catch (error) {
+      _showStorageError('Could not save your preference: $error');
     }
   }
 
@@ -122,6 +145,47 @@ class _HomebaseAppState extends State<HomebaseApp> {
       const ProfileScreen(),
     ];
 
+    final Widget startupScreen;
+    if (!_splashComplete || !_startupReady) {
+      startupScreen = const SplashScreen(key: ValueKey('homebase-splash'));
+    } else if (!_hasSeenOnboarding) {
+      startupScreen = OnboardingScreen(
+        key: const ValueKey('homebase-onboarding'),
+        onGetStarted: _completeOnboarding,
+      );
+    } else {
+      startupScreen = Scaffold(
+        key: const ValueKey('homebase-app'),
+        body: IndexedStack(index: _selectedIndex, children: screens),
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: _selectedIndex,
+          onDestinationSelected: (index) =>
+              setState(() => _selectedIndex = index),
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home_rounded),
+              label: 'Home',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.checklist_rounded),
+              label: 'Tasks',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.weekend_outlined),
+              selectedIcon: Icon(Icons.weekend_rounded),
+              label: 'Spaces',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.person_outline_rounded),
+              selectedIcon: Icon(Icons.person_rounded),
+              label: 'Profile',
+            ),
+          ],
+        ),
+      );
+    }
+
     return MaterialApp(
       title: 'HOMEBASE',
       debugShowCheckedModeBanner: false,
@@ -130,39 +194,8 @@ class _HomebaseAppState extends State<HomebaseApp> {
         duration: const Duration(milliseconds: 350),
         transitionBuilder: (child, animation) =>
             FadeTransition(opacity: animation, child: child),
-        child: _splashComplete
-            ? Scaffold(
-                key: const ValueKey('homebase-app'),
-                body: IndexedStack(index: _selectedIndex, children: screens),
-                bottomNavigationBar: NavigationBar(
-                  selectedIndex: _selectedIndex,
-                  onDestinationSelected: (index) =>
-                      setState(() => _selectedIndex = index),
-                  destinations: const [
-                    NavigationDestination(
-                      icon: Icon(Icons.home_outlined),
-                      selectedIcon: Icon(Icons.home_rounded),
-                      label: 'Home',
-                    ),
-                    NavigationDestination(
-                      icon: Icon(Icons.checklist_rounded),
-                      label: 'Tasks',
-                    ),
-                    NavigationDestination(
-                      icon: Icon(Icons.weekend_outlined),
-                      selectedIcon: Icon(Icons.weekend_rounded),
-                      label: 'Spaces',
-                    ),
-                    NavigationDestination(
-                      icon: Icon(Icons.person_outline_rounded),
-                      selectedIcon: Icon(Icons.person_rounded),
-                      label: 'Profile',
-                    ),
-                  ],
-                ),
-              )
-            : const SplashScreen(key: ValueKey('homebase-splash')),
-        ),
+        child: startupScreen,
+      ),
     );
   }
 }
