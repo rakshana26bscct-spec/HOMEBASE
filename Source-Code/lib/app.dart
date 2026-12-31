@@ -27,6 +27,8 @@ class _HomebaseAppState extends State<HomebaseApp> {
   int _hazardRefreshToken = 0;
   List<HomeTask> _tasks = HomeTask.samples;
   List<String> _customRooms = [];
+  Future<void> _taskMutationQueue = Future<void>.value();
+  Future<void> _roomMutationQueue = Future<void>.value();
   HomeRole? _selectedRole;
   bool _startupReady = false;
   bool _hasSeenOnboarding = false;
@@ -55,12 +57,13 @@ class _HomebaseAppState extends State<HomebaseApp> {
       final tasks = savedTasks == null
           ? _tasks
           : (jsonDecode(savedTasks) as List<dynamic>)
-              .map((task) => HomeTask.fromJson(task as Map<String, dynamic>))
-              .toList();
+                .map((task) => HomeTask.fromJson(task as Map<String, dynamic>))
+                .toList();
       final hasSeenOnboarding =
           preferences.getBool('homebase.onboarding_seen') ?? false;
-      final selectedRole =
-          HomeRole.fromStorage(preferences.getString('homebase.user_option'));
+      final selectedRole = HomeRole.fromStorage(
+        preferences.getString('homebase.user_option'),
+      );
       final customRooms = HomeRoom.normalizeCustomNames(
         preferences.getStringList('homebase.custom_rooms') ?? const [],
       );
@@ -86,11 +89,15 @@ class _HomebaseAppState extends State<HomebaseApp> {
   Future<void> _completeOnboarding(HomeRole role) async {
     try {
       final preferences = await SharedPreferences.getInstance();
-      final roleSaved =
-          await preferences.setString('homebase.user_option', role.name);
+      final roleSaved = await preferences.setString(
+        'homebase.user_option',
+        role.name,
+      );
       if (!roleSaved) throw StateError('The device did not save your option.');
-      final onboardingSaved =
-          await preferences.setBool('homebase.onboarding_seen', true);
+      final onboardingSaved = await preferences.setBool(
+        'homebase.onboarding_seen',
+        true,
+      );
       if (!onboardingSaved) {
         throw StateError('The device did not save your preference.');
       }
@@ -114,67 +121,78 @@ class _HomebaseAppState extends State<HomebaseApp> {
     if (!saved) throw StateError('The device did not save the task list.');
   }
 
-  Future<void> _toggleTask(HomeTask task) async {
-    final updatedTasks = _tasks
-        .map((item) => item.id == task.id
-            ? item.copyWith(isComplete: !item.isComplete)
-            : item)
-        .toList();
-    try {
-      await _saveTasks(updatedTasks);
-      if (mounted) setState(() => _tasks = updatedTasks);
-    } on Object catch (error) {
-      _showStorageError('Could not save this change: $error');
-    }
-  }
+  Future<void> _toggleTask(HomeTask task) => _queueTaskMutation(
+    (tasks) => tasks
+        .map(
+          (item) => item.id == task.id
+              ? item.copyWith(isComplete: !item.isComplete)
+              : item,
+        )
+        .toList(),
+    (error) => 'Could not save this change: $error',
+  );
 
-  Future<void> _addTask(String title, String category) async {
-    final updatedTasks = [
+  Future<void> _addTask(String title, String category) => _queueTaskMutation(
+    (tasks) => [
       HomeTask(
         id: DateTime.now().microsecondsSinceEpoch.toString(),
         title: title,
         category: category,
       ),
-      ..._tasks,
-    ];
-    try {
-      await _saveTasks(updatedTasks);
-      if (mounted) setState(() => _tasks = updatedTasks);
-    } on Object catch (error) {
-      _showStorageError('Could not save your task: $error');
-    }
+      ...tasks,
+    ],
+    (error) => 'Could not save your task: $error',
+  );
+
+  Future<void> _queueTaskMutation(
+    List<HomeTask> Function(List<HomeTask>) update,
+    String Function(Object error) errorMessage,
+  ) {
+    final operation = _taskMutationQueue.then((_) async {
+      final updatedTasks = update(_tasks);
+      try {
+        await _saveTasks(updatedTasks);
+        if (mounted) setState(() => _tasks = updatedTasks);
+      } on Object catch (error) {
+        _showStorageError(errorMessage(error));
+      }
+    });
+    _taskMutationQueue = operation;
+    return operation;
   }
 
-  Future<void> _addCustomRoom(String name) async {
+  Future<void> _addCustomRoom(String name) {
     final room = HomeRoom.canonicalize(name);
     if (room.isEmpty) {
       _showStorageError('Enter a room name.');
-      return;
+      return Future<void>.value();
     }
-    if (HomeRoom.containsName(
-      [
+
+    final operation = _roomMutationQueue.then((_) async {
+      if (HomeRoom.containsName([
         HomeRoom.generalCategory,
         ...HomeRoom.defaultNames,
         ..._customRooms,
-      ],
-      room,
-    )) {
-      _showStorageError('A room with that name already exists.');
-      return;
-    }
+      ], room)) {
+        _showStorageError('A room with that name already exists.');
+        return;
+      }
 
-    final updatedRooms = [..._customRooms, room];
-    try {
-      final preferences = await SharedPreferences.getInstance();
-      final saved = await preferences.setStringList(
-        'homebase.custom_rooms',
-        updatedRooms,
-      );
-      if (!saved) throw StateError('The device did not save your room list.');
-      if (mounted) setState(() => _customRooms = updatedRooms);
-    } on Object catch (error) {
-      _showStorageError('Could not save your room: $error');
-    }
+      final updatedRooms = [..._customRooms, room];
+      try {
+        final preferences = await SharedPreferences.getInstance();
+        final saved = await preferences.setStringList(
+          'homebase.custom_rooms',
+          updatedRooms,
+        );
+        if (!saved) throw StateError('The device did not save your room list.');
+        if (mounted) setState(() => _customRooms = updatedRooms);
+      } on Object catch (error) {
+        _showStorageError('Could not save your room: $error');
+      }
+    });
+    _roomMutationQueue = operation;
+    return operation;
   }
 
   void _selectTab(int index) {
@@ -188,9 +206,8 @@ class _HomebaseAppState extends State<HomebaseApp> {
     if (!mounted) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(message)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
     });
   }
 

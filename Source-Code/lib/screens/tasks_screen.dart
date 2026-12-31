@@ -185,7 +185,7 @@ class _TasksScreenState extends State<TasksScreen> {
                   labelText: 'What needs doing?',
                   hintText: 'e.g. Take out the recycling',
                 ),
-                onChanged: (value) => titleInput = value,
+                onChanged: (value) => setDialogState(() => titleInput = value),
                 onSubmitted: (value) {
                   titleInput = value;
                   final title = value.trim();
@@ -225,12 +225,12 @@ class _TasksScreenState extends State<TasksScreen> {
               child: const Text('Cancel'),
             ),
             FilledButton(
-              onPressed: () {
-                final title = titleInput.trim();
-                if (title.isNotEmpty) {
-                  Navigator.of(context).pop((title, category));
-                }
-              },
+              onPressed: titleInput.trim().isEmpty
+                  ? null
+                  : () {
+                      final title = titleInput.trim();
+                      Navigator.of(context).pop((title, category));
+                    },
               child: const Text('Add task'),
             ),
           ],

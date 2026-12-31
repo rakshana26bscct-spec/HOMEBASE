@@ -389,6 +389,16 @@ void main() {
     expect(find.text('2 of 44 items checked'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('2/7 checked'), 200);
     expect(find.text('2/7 checked'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpWidget(const HomebaseApp());
+    await tester.pump(const Duration(milliseconds: 1600));
+    await tester.pumpAndSettle();
+    expect(find.text('Welcome home.'), findsOneWidget);
+    await tester.tap(find.text('Audit').last);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Garage'), 200);
+    expect(find.text('Garage'), findsOneWidget);
   });
 
   testWidgets('Tasks screen supports filtering and adding a task', (
@@ -409,15 +419,26 @@ void main() {
 
     await tester.tap(find.text('Add').last);
     await tester.pumpAndSettle();
+    final addTaskButton = find.widgetWithText(FilledButton, 'Add task');
+    expect(tester.widget<FilledButton>(addTaskButton).onPressed, isNull);
     await tester.tap(find.byType(DropdownButtonFormField<String>));
     await tester.pumpAndSettle();
     expect(find.text('Stairs'), findsOneWidget);
     expect(find.text('Living Rooms'), findsWidgets);
     await tester.tap(find.text('Stairs'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'Take out the recycling');
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      ),
+      'Take out the recycling',
+    );
+    await tester.pump();
+    expect(tester.widget<FilledButton>(addTaskButton).onPressed, isNotNull);
     await tester.tap(find.text('Add task'));
     await tester.pumpAndSettle();
+    expect(find.text('Add task'), findsNothing);
 
     expect(find.text('Take out the recycling'), findsOneWidget);
     expect(find.text('Stairs'), findsOneWidget);
