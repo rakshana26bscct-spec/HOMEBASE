@@ -45,7 +45,9 @@ void main() {
     expect(find.text('Tasks'), findsOneWidget);
     expect(find.text('Spaces'), findsOneWidget);
     expect(find.text('Profile'), findsOneWidget);
-    expect(find.text('Make yourself at home.'), findsOneWidget);
+    expect(find.text('Welcome home.'), findsOneWidget);
+    expect(find.text('Audit summary'), findsOneWidget);
+    expect(find.text('1 of 3 tasks complete'), findsOneWidget);
 
     await tester.tap(find.text('Profile').last);
     await tester.pumpAndSettle();

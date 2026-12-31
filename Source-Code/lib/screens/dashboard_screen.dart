@@ -60,10 +60,17 @@ class DashboardScreen extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Make yourself at home.',
+            'Welcome home.',
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                   color: AppTheme.ink,
                   fontWeight: FontWeight.w800,
+                ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Your home, all in one place.',
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: AppTheme.muted,
                 ),
           ),
           const SizedBox(height: 22),
@@ -72,26 +79,11 @@ class DashboardScreen extends StatelessWidget {
             onOpenTasks: onOpenTasks,
           ),
           const SizedBox(height: 18),
-          Row(
-            children: [
-              Expanded(
-                child: _StatCard(
-                  icon: Icons.check_circle_outline_rounded,
-                  label: 'Completed',
-                  value: '$completedCount',
-                  tint: const Color(0xFFFFF0E5),
-                ),
-              ),
-              const SizedBox(width: 12),
-              const Expanded(
-                child: _StatCard(
-                  icon: Icons.weekend_outlined,
-                  label: 'Your spaces',
-                  value: '4',
-                  tint: Color(0xFFFFF5EB),
-                ),
-              ),
-            ],
+          _AuditSummaryCard(
+            tasks: tasks,
+            completedCount: completedCount,
+            openCount: openTasks.length,
+            onReviewTasks: onOpenTasks,
           ),
           const SizedBox(height: 26),
           Row(
@@ -221,49 +213,147 @@ class _HomeCard extends StatelessWidget {
   }
 }
 
-class _StatCard extends StatelessWidget {
-  const _StatCard({
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.tint,
+class _AuditSummaryCard extends StatelessWidget {
+  const _AuditSummaryCard({
+    required this.tasks,
+    required this.completedCount,
+    required this.openCount,
+    required this.onReviewTasks,
   });
 
-  final IconData icon;
-  final String label;
-  final String value;
-  final Color tint;
+  final List<HomeTask> tasks;
+  final int completedCount;
+  final int openCount;
+  final VoidCallback onReviewTasks;
 
   @override
   Widget build(BuildContext context) {
+    final totalCount = tasks.length;
+    final progress = totalCount == 0 ? 0.0 : completedCount / totalCount;
+    final status = totalCount == 0
+        ? 'Start your audit'
+        : openCount == 0
+            ? 'All caught up'
+            : '$openCount ${openCount == 1 ? 'task needs' : 'tasks need'} attention';
+
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(22),
         border: Border.all(color: AppTheme.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(color: tint, shape: BoxShape.circle),
-            child: Icon(icon, size: 18, color: AppTheme.orange),
+          Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: AppTheme.orangeSoft,
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: const Icon(
+                  Icons.fact_check_outlined,
+                  size: 20,
+                  color: AppTheme.orange,
+                ),
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Audit summary',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            color: AppTheme.ink,
+                            fontWeight: FontWeight.w800,
+                          ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      status,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: AppTheme.muted,
+                          ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 12),
-          Text(value,
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    color: AppTheme.ink,
-                    fontWeight: FontWeight.w800,
-                  )),
-          Text(label,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppTheme.muted,
-                  )),
+          const SizedBox(height: 16),
+          Text(
+            totalCount == 0
+                ? 'Add a home task to begin.'
+                : '$completedCount of $totalCount tasks complete',
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: AppTheme.ink,
+                  fontWeight: FontWeight.w600,
+                ),
+          ),
+          const SizedBox(height: 9),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: LinearProgressIndicator(
+              value: progress,
+              minHeight: 7,
+              color: AppTheme.orange,
+              backgroundColor: AppTheme.orangeSoft,
+            ),
+          ),
+          const SizedBox(height: 13),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              _AuditMetric(label: 'Completed', value: '$completedCount'),
+              _AuditMetric(label: 'To do', value: '$openCount'),
+              const _AuditMetric(label: 'Rooms', value: '4'),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: onReviewTasks,
+              icon: const Icon(Icons.arrow_forward_rounded, size: 17),
+              label: const Text('Review tasks'),
+            ),
+          ),
         ],
       ),
+    );
+  }
+}
+
+class _AuditMetric extends StatelessWidget {
+  const _AuditMetric({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          value,
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                color: AppTheme.ink,
+                fontWeight: FontWeight.w800,
+              ),
+        ),
+        Text(
+          label,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: AppTheme.muted,
+              ),
+        ),
+      ],
     );
   }
 }

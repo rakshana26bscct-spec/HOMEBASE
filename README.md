@@ -6,8 +6,8 @@ still needs attention from a simple dashboard.
 
 ## Features
 
-- **Home dashboard:** At-a-glance task progress and a short list of upcoming
-  household to-dos.
+- **Home dashboard:** A welcome message, task-based audit summary, and a short
+  list of upcoming household to-dos.
 - **Welcome splash:** A short, animated HOMEBASE intro that leads into the
   dashboard.
 - **Onboarding:** A first-launch introduction with profiles for My Home, Aging

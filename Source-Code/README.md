@@ -21,6 +21,7 @@ flutter build apk --release
 ```
 
 On first launch, choose My Home, Aging Parent, or Client. The app starts with
-example household tasks. Add tasks, mark them complete, and filter the list by
-status.
+example household tasks. The dashboard welcomes you with an audit summary of
+completed and open tasks. Add tasks, mark them complete, and filter the list
+by status.
 
