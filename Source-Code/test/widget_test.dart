@@ -110,6 +110,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Room audit'), findsOneWidget);
     expect(find.text('Change the bed sheets'), findsOneWidget);
+    expect(find.text('Add details'), findsOneWidget);
+    const roomDetails = 'Bedroom next to the hallway bathroom.';
+    await tester.tap(find.text('Add details'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), roomDetails);
+    await tester.tap(find.text('Save details'));
+    await tester.pumpAndSettle();
+    expect(
+      (await SharedPreferences.getInstance())
+          .getString('homebase.room_details.Bedroom'),
+      roomDetails,
+    );
+    expect(find.text(roomDetails), findsOneWidget);
     expect(find.text('Fall hazard checklist'), findsOneWidget);
     expect(find.text('Add photo'), findsWidgets);
     expect(find.text('A bedside light is within easy reach.'), findsOneWidget);
@@ -169,6 +182,8 @@ void main() {
     await tester.ensureVisible(find.text('Bedroom'));
     await tester.tap(find.text('Bedroom'));
     await tester.pumpAndSettle();
+    expect(find.text(roomDetails), findsOneWidget);
+    expect(find.text('Edit details'), findsOneWidget);
     await tester.scrollUntilVisible(find.text(walkwaysCheck), 200);
     expect(
       tester.widgetList<CheckboxListTile>(find.byType(CheckboxListTile)).any(

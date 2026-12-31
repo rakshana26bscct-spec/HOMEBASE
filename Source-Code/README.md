@@ -28,6 +28,7 @@ progress. Five rooms are available by default: Bedroom, Bathroom, Kitchen,
 Stairs, and Living Rooms. You can also create custom rooms from Audit.
 
 Room audits include fall-hazard checklists with practical solutions, risk
-ratings, and notes. On Android, attach hazard photos from the gallery or camera;
+ratings, notes, and room details. Room details and audit progress are saved
+locally per room. On Android, attach hazard photos from the gallery or camera;
 attachments are stored locally on the device.
 

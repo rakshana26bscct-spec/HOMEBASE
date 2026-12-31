@@ -35,9 +35,13 @@ class _RoomAuditScreenState extends State<RoomAuditScreen> {
   bool _isLoadingChecks = true;
   bool _isSavingChecks = false;
   final ImagePicker _imagePicker = ImagePicker();
+  String? _roomDetails;
 
   String get _checklistPreferenceKey =>
       'homebase.fall_checks.${Uri.encodeComponent(widget.room)}';
+
+  String get _roomDetailsPreferenceKey =>
+      'homebase.room_details.${Uri.encodeComponent(widget.room)}';
 
   String _hazardNotePreferenceKey(String id) =>
       'homebase.fall_notes.${Uri.encodeComponent(widget.room)}.$id';
@@ -51,14 +55,15 @@ class _RoomAuditScreenState extends State<RoomAuditScreen> {
   @override
   void initState() {
     super.initState();
-    _restoreHazardChecks();
+    _restoreRoomData();
   }
 
-  Future<void> _restoreHazardChecks() async {
+  Future<void> _restoreRoomData() async {
     try {
       final preferences = await SharedPreferences.getInstance();
       final savedChecks =
           preferences.getStringList(_checklistPreferenceKey) ?? [];
+      final roomDetails = preferences.getString(_roomDetailsPreferenceKey);
       final notes = <String, String>{};
       final riskLevels = <String, HazardRiskLevel>{};
       final photos = <String, List<String>>{};
@@ -87,6 +92,7 @@ class _RoomAuditScreenState extends State<RoomAuditScreen> {
           _hazardNotes = notes;
           _hazardRiskLevels = riskLevels;
           _hazardPhotos = photos;
+          _roomDetails = roomDetails;
         });
       }
     } on Object catch (error) {
@@ -184,6 +190,60 @@ class _RoomAuditScreenState extends State<RoomAuditScreen> {
       });
     } on Object catch (error) {
       _showStorageError('Could not save this note: $error');
+    }
+  }
+
+  Future<void> _editRoomDetails() async {
+    final controller = TextEditingController(text: _roomDetails ?? '');
+    final details = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Room details'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          minLines: 3,
+          maxLines: 6,
+          maxLength: 1000,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: const InputDecoration(
+            labelText: 'Details',
+            hintText: 'Add access notes or anything to remember about this room.',
+            alignLabelWithHint: true,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, controller.text),
+            child: const Text('Save details'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (details == null || !mounted) return;
+
+    final trimmedDetails = details.trim();
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      final saved = trimmedDetails.isEmpty
+          ? await preferences.remove(_roomDetailsPreferenceKey)
+          : await preferences.setString(
+              _roomDetailsPreferenceKey,
+              trimmedDetails,
+            );
+      if (!saved) throw StateError('The device did not save these details.');
+      if (mounted) {
+        setState(() {
+          _roomDetails = trimmedDetails.isEmpty ? null : trimmedDetails;
+        });
+      }
+    } on Object catch (error) {
+      _showStorageError('Could not save room details: $error');
     }
   }
 
@@ -377,6 +437,11 @@ class _RoomAuditScreenState extends State<RoomAuditScreen> {
                     color: AppTheme.muted,
                   ),
             ),
+            const SizedBox(height: 14),
+            _RoomDetailsCard(
+              details: _roomDetails,
+              onEdit: _editRoomDetails,
+            ),
             const SizedBox(height: 20),
             _RoomProgressCard(
               room: widget.room,
@@ -495,6 +560,69 @@ class _RoomAuditScreenState extends State<RoomAuditScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _RoomDetailsCard extends StatelessWidget {
+  const _RoomDetailsCard({
+    required this.details,
+    required this.onEdit,
+  });
+
+  final String? details;
+  final VoidCallback onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final content = details?.trim() ?? '';
+    final hasDetails = content.isNotEmpty;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 8, 8, 14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppTheme.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Room details',
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        color: AppTheme.ink,
+                        fontWeight: FontWeight.w800,
+                      ),
+                ),
+              ),
+              TextButton.icon(
+                onPressed: onEdit,
+                icon: Icon(
+                  hasDetails
+                      ? Icons.edit_outlined
+                      : Icons.add_circle_outline_rounded,
+                ),
+                label: Text(hasDetails ? 'Edit details' : 'Add details'),
+              ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Text(
+              hasDetails
+                  ? content
+                  : 'Add access notes or anything to remember about this room.',
+              style: TextStyle(
+                color: hasDetails ? AppTheme.ink : AppTheme.muted,
+                height: 1.4,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
