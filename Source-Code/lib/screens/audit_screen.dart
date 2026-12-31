@@ -8,18 +8,23 @@ class AuditScreen extends StatelessWidget {
   const AuditScreen({
     super.key,
     required this.tasks,
+    required this.customRooms,
     required this.onReviewFixes,
+    required this.onAddRoom,
   });
 
   final List<HomeTask> tasks;
+  final List<String> customRooms;
   final VoidCallback onReviewFixes;
+  final Future<void> Function(String) onAddRoom;
 
   @override
   Widget build(BuildContext context) {
     final completedCount = tasks.where((task) => task.isComplete).length;
     final openCount = tasks.length - completedCount;
     final rooms = <String, List<HomeTask>>{
-      for (final room in HomeRoom.defaultNames) room: <HomeTask>[],
+      for (final room in [...HomeRoom.defaultNames, ...customRooms])
+        room: <HomeTask>[],
     };
     for (final task in tasks) {
       final room = HomeRoom.canonicalize(task.category);
@@ -31,12 +36,23 @@ class AuditScreen extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(22, 24, 22, 28),
         children: [
-          Text(
-            'Home audit',
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  color: AppTheme.ink,
-                  fontWeight: FontWeight.w800,
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Home audit',
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                        color: AppTheme.ink,
+                        fontWeight: FontWeight.w800,
+                      ),
                 ),
+              ),
+              TextButton.icon(
+                onPressed: () => _showAddRoomDialog(context),
+                icon: const Icon(Icons.add_rounded, size: 18),
+                label: const Text('Add room'),
+              ),
+            ],
           ),
           const SizedBox(height: 5),
           const Text(
@@ -68,6 +84,68 @@ class AuditScreen extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _showAddRoomDialog(BuildContext context) async {
+    final controller = TextEditingController();
+    final existingRooms = [
+      HomeRoom.generalCategory,
+      ...HomeRoom.defaultNames,
+      ...customRooms,
+    ];
+    String? errorText;
+    final roomName = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          void submitRoom() {
+            final name = HomeRoom.canonicalize(controller.text);
+            if (name.isEmpty) {
+              setDialogState(() => errorText = 'Enter a room name.');
+              return;
+            }
+            if (HomeRoom.containsName(existingRooms, name)) {
+              setDialogState(() => errorText = 'That room already exists.');
+              return;
+            }
+            Navigator.of(dialogContext).pop(name);
+          }
+
+          return AlertDialog(
+            title: const Text('Create a room'),
+            content: TextField(
+              controller: controller,
+              autofocus: true,
+              maxLength: 30,
+              textCapitalization: TextCapitalization.words,
+              decoration: InputDecoration(
+                labelText: 'Room name',
+                helperText: 'Give your space a name.',
+                errorText: errorText,
+              ),
+              onChanged: (_) {
+                if (errorText != null) {
+                  setDialogState(() => errorText = null);
+                }
+              },
+              onSubmitted: (_) => submitRoom(),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: submitRoom,
+                child: const Text('Create room'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    controller.dispose();
+    if (roomName != null) await onAddRoom(roomName);
   }
 }
 

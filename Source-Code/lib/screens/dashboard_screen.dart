@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../models/home_room.dart';
 import '../models/home_task.dart';
 import '../theme/app_theme.dart';
 
@@ -8,11 +7,13 @@ class DashboardScreen extends StatelessWidget {
   const DashboardScreen({
     super.key,
     required this.tasks,
+    required this.roomCount,
     required this.onOpenTasks,
     required this.onToggleTask,
   });
 
   final List<HomeTask> tasks;
+  final int roomCount;
   final VoidCallback onOpenTasks;
   final ValueChanged<HomeTask> onToggleTask;
 
@@ -314,7 +315,7 @@ class _AuditSummaryCard extends StatelessWidget {
               _AuditMetric(label: 'To do', value: '$openCount'),
               _AuditMetric(
                 label: 'Rooms',
-                value: HomeRoom.defaultNames.length.toString(),
+                value: roomCount.toString(),
               ),
             ],
           ),

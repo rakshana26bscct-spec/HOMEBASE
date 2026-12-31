@@ -25,4 +25,5 @@ example household tasks. The dashboard welcomes you with an audit summary of
 completed and open tasks. Use Audit for a room-by-room review, Fix List to
 manage tasks, and Reports for overall completion progress. Five rooms are
 available by default: Bedroom, Bathroom, Kitchen, Stairs, and Living Rooms.
+You can also create custom rooms from the Audit tab.
 

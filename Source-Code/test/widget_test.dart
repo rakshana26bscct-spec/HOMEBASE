@@ -52,10 +52,27 @@ void main() {
     await tester.tap(find.text('Audit').last);
     await tester.pumpAndSettle();
     expect(find.text('Home audit'), findsOneWidget);
+    await tester.tap(find.text('Add room'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Garage');
+    await tester.tap(find.text('Create room'));
+    await tester.pumpAndSettle();
+    expect(
+      (await SharedPreferences.getInstance())
+          .getStringList('homebase.custom_rooms'),
+      contains('Garage'),
+    );
 
     await tester.tap(find.text('Fix List').last);
     await tester.pumpAndSettle();
     expect(find.text('Fix list'), findsOneWidget);
+    await tester.tap(find.text('Add').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.pumpAndSettle();
+    expect(find.text('Garage'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('Reports').last);
     await tester.pumpAndSettle();

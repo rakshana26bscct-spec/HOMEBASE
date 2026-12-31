@@ -8,11 +8,13 @@ class TasksScreen extends StatefulWidget {
   const TasksScreen({
     super.key,
     required this.tasks,
+    required this.customRooms,
     required this.onToggleTask,
     required this.onAddTask,
   });
 
   final List<HomeTask> tasks;
+  final List<String> customRooms;
   final ValueChanged<HomeTask> onToggleTask;
   final void Function(String title, String category) onAddTask;
 
@@ -134,7 +136,7 @@ class _TasksScreenState extends State<TasksScreen> {
 
   Future<void> _showAddTaskDialog() async {
     final titleController = TextEditingController();
-    var category = 'General';
+    var category = HomeRoom.generalCategory;
     final result = await showDialog<(String, String)>(
       context: context,
       builder: (context) => StatefulBuilder(
@@ -163,7 +165,11 @@ class _TasksScreenState extends State<TasksScreen> {
               DropdownButtonFormField<String>(
                 value: category,
                 decoration: const InputDecoration(labelText: 'Room'),
-                items: const ['General', ...HomeRoom.defaultNames]
+                items: [
+                  HomeRoom.generalCategory,
+                  ...HomeRoom.defaultNames,
+                  ...widget.customRooms,
+                ]
                     .map((space) => DropdownMenuItem(
                           value: space,
                           child: Text(space),

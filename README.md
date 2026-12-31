@@ -16,7 +16,7 @@ still needs attention from a simple dashboard.
   attention.
 - **Fix List:** Add tasks, assign them to a room, mark them complete, and filter
   between all, to-do, and completed items. Bedroom, Bathroom, Kitchen, Stairs,
-  and Living Rooms are available by default.
+  and Living Rooms are available by default, with custom rooms supported.
 - **Reports:** View overall completion rate and current task totals.
 - **Local-first:** Task changes are saved on the device with SharedPreferences.
   No account, network access, or backend is required.

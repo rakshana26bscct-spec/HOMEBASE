@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'models/home_room.dart';
 import 'models/home_role.dart';
 import 'models/home_task.dart';
 import 'screens/audit_screen.dart';
@@ -24,6 +25,7 @@ class HomebaseApp extends StatefulWidget {
 class _HomebaseAppState extends State<HomebaseApp> {
   int _selectedIndex = 0;
   List<HomeTask> _tasks = HomeTask.samples;
+  List<String> _customRooms = [];
   HomeRole? _selectedRole;
   bool _startupReady = false;
   bool _hasSeenOnboarding = false;
@@ -58,9 +60,13 @@ class _HomebaseAppState extends State<HomebaseApp> {
           preferences.getBool('homebase.onboarding_seen') ?? false;
       final selectedRole =
           HomeRole.fromStorage(preferences.getString('homebase.user_option'));
+      final customRooms = HomeRoom.normalizeCustomNames(
+        preferences.getStringList('homebase.custom_rooms') ?? const [],
+      );
       if (mounted) {
         setState(() {
           _tasks = tasks;
+          _customRooms = customRooms;
           _selectedRole = selectedRole;
           _hasSeenOnboarding = hasSeenOnboarding && selectedRole != null;
         });
@@ -138,6 +144,38 @@ class _HomebaseAppState extends State<HomebaseApp> {
     }
   }
 
+  Future<void> _addCustomRoom(String name) async {
+    final room = HomeRoom.canonicalize(name);
+    if (room.isEmpty) {
+      _showStorageError('Enter a room name.');
+      return;
+    }
+    if (HomeRoom.containsName(
+      [
+        HomeRoom.generalCategory,
+        ...HomeRoom.defaultNames,
+        ..._customRooms,
+      ],
+      room,
+    )) {
+      _showStorageError('A room with that name already exists.');
+      return;
+    }
+
+    final updatedRooms = [..._customRooms, room];
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      final saved = await preferences.setStringList(
+        'homebase.custom_rooms',
+        updatedRooms,
+      );
+      if (!saved) throw StateError('The device did not save your room list.');
+      if (mounted) setState(() => _customRooms = updatedRooms);
+    } on Object catch (error) {
+      _showStorageError('Could not save your room: $error');
+    }
+  }
+
   void _showStorageError(String message) {
     if (!mounted) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -153,15 +191,19 @@ class _HomebaseAppState extends State<HomebaseApp> {
     final screens = [
       DashboardScreen(
         tasks: _tasks,
+        roomCount: HomeRoom.defaultNames.length + _customRooms.length,
         onOpenTasks: () => setState(() => _selectedIndex = 2),
         onToggleTask: _toggleTask,
       ),
       AuditScreen(
         tasks: _tasks,
+        customRooms: _customRooms,
         onReviewFixes: () => setState(() => _selectedIndex = 2),
+        onAddRoom: _addCustomRoom,
       ),
       TasksScreen(
         tasks: _tasks,
+        customRooms: _customRooms,
         onToggleTask: _toggleTask,
         onAddTask: _addTask,
       ),
