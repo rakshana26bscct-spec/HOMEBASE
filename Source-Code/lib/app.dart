@@ -1,47 +1,143 @@
-import 'package:material_ui/material_ui.dart';
+import 'dart:convert';
 
-import 'screens/calculator_screen.dart';
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'models/home_task.dart';
 import 'screens/dashboard_screen.dart';
-import 'screens/guide_screen.dart';
-import 'screens/history_screen.dart';
+import 'screens/profile_screen.dart';
+import 'screens/spaces_screen.dart';
+import 'screens/tasks_screen.dart';
 import 'theme/app_theme.dart';
 
-class RainWaterApp extends StatefulWidget {
-  const RainWaterApp({super.key});
+class HomebaseApp extends StatefulWidget {
+  const HomebaseApp({super.key});
 
   @override
-  State<RainWaterApp> createState() => _RainWaterAppState();
+  State<HomebaseApp> createState() => _HomebaseAppState();
 }
 
-class _RainWaterAppState extends State<RainWaterApp> {
-  final ThemeMode _themeMode = ThemeMode.system;
+class _HomebaseAppState extends State<HomebaseApp> {
   int _selectedIndex = 0;
+  List<HomeTask> _tasks = HomeTask.samples;
+
+  @override
+  void initState() {
+    super.initState();
+    _restoreTasks();
+  }
+
+  Future<void> _restoreTasks() async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      final savedTasks = preferences.getString('homebase.tasks');
+      if (savedTasks == null) return;
+      final decoded = jsonDecode(savedTasks) as List<dynamic>;
+      final tasks = decoded
+          .map((task) => HomeTask.fromJson(task as Map<String, dynamic>))
+          .toList();
+      if (mounted) setState(() => _tasks = tasks);
+    } on Object catch (error) {
+      _showStorageError('Could not load your saved tasks: $error');
+    }
+  }
+
+  Future<void> _saveTasks(List<HomeTask> tasks) async {
+    final preferences = await SharedPreferences.getInstance();
+    final saved = await preferences.setString(
+      'homebase.tasks',
+      jsonEncode(tasks.map((task) => task.toJson()).toList()),
+    );
+    if (!saved) throw StateError('The device did not save the task list.');
+  }
+
+  Future<void> _toggleTask(HomeTask task) async {
+    final updatedTasks = _tasks
+        .map((item) => item.id == task.id
+            ? item.copyWith(isComplete: !item.isComplete)
+            : item)
+        .toList();
+    try {
+      await _saveTasks(updatedTasks);
+      if (mounted) setState(() => _tasks = updatedTasks);
+    } on Object catch (error) {
+      _showStorageError('Could not save this change: $error');
+    }
+  }
+
+  Future<void> _addTask(String title, String category) async {
+    final updatedTasks = [
+      HomeTask(
+        id: DateTime.now().microsecondsSinceEpoch.toString(),
+        title: title,
+        category: category,
+      ),
+      ..._tasks,
+    ];
+    try {
+      await _saveTasks(updatedTasks);
+      if (mounted) setState(() => _tasks = updatedTasks);
+    } on Object catch (error) {
+      _showStorageError('Could not save your task: $error');
+    }
+  }
+
+  void _showStorageError(String message) {
+    if (!mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message)),
+      );
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
-    final destinations = <Widget>[
-      DashboardScreen(onCalculate: () => setState(() => _selectedIndex = 1)),
-      const CalculatorScreen(),
-      const HistoryScreen(),
-      const GuideScreen(),
+    final screens = [
+      DashboardScreen(
+        tasks: _tasks,
+        onOpenTasks: () => setState(() => _selectedIndex = 1),
+        onToggleTask: _toggleTask,
+      ),
+      TasksScreen(
+        tasks: _tasks,
+        onToggleTask: _toggleTask,
+        onAddTask: _addTask,
+      ),
+      const SpacesScreen(),
+      const ProfileScreen(),
     ];
 
     return MaterialApp(
-      title: 'RainWater Calculator',
+      title: 'HOMEBASE',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
-      themeMode: _themeMode,
       home: Scaffold(
-        body: IndexedStack(index: _selectedIndex, children: destinations),
+        body: IndexedStack(index: _selectedIndex, children: screens),
         bottomNavigationBar: NavigationBar(
           selectedIndex: _selectedIndex,
           onDestinationSelected: (index) => setState(() => _selectedIndex = index),
           destinations: const [
-            NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
-            NavigationDestination(icon: Icon(Icons.calculate_outlined), selectedIcon: Icon(Icons.calculate), label: 'Calculate'),
-            NavigationDestination(icon: Icon(Icons.history_outlined), selectedIcon: Icon(Icons.history), label: 'History'),
-            NavigationDestination(icon: Icon(Icons.menu_book_outlined), selectedIcon: Icon(Icons.menu_book), label: 'Guide'),
+            NavigationDestination(
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home_rounded),
+              label: 'Home',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.checklist_rounded),
+              label: 'Tasks',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.weekend_outlined),
+              selectedIcon: Icon(Icons.weekend_rounded),
+              label: 'Spaces',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.person_outline_rounded),
+              selectedIcon: Icon(Icons.person_rounded),
+              label: 'Profile',
+            ),
           ],
         ),
       ),

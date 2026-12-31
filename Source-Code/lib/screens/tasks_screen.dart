@@ -1,0 +1,242 @@
+import 'package:flutter/material.dart';
+
+import '../models/home_task.dart';
+import '../theme/app_theme.dart';
+
+class TasksScreen extends StatefulWidget {
+  const TasksScreen({
+    super.key,
+    required this.tasks,
+    required this.onToggleTask,
+    required this.onAddTask,
+  });
+
+  final List<HomeTask> tasks;
+  final ValueChanged<HomeTask> onToggleTask;
+  final void Function(String title, String category) onAddTask;
+
+  @override
+  State<TasksScreen> createState() => _TasksScreenState();
+}
+
+class _TasksScreenState extends State<TasksScreen> {
+  String _filter = 'All';
+
+  @override
+  Widget build(BuildContext context) {
+    final visibleTasks = widget.tasks.where((task) {
+      if (_filter == 'To do') return !task.isComplete;
+      if (_filter == 'Done') return task.isComplete;
+      return true;
+    }).toList();
+
+    return SafeArea(
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(22, 24, 22, 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Your to-dos',
+                        style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                              color: AppTheme.ink,
+                              fontWeight: FontWeight.w800,
+                            ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${widget.tasks.where((task) => !task.isComplete).length} tasks left to do',
+                        style: const TextStyle(color: AppTheme.muted),
+                      ),
+                    ],
+                  ),
+                ),
+                FilledButton.icon(
+                  onPressed: _showAddTaskDialog,
+                  icon: const Icon(Icons.add_rounded),
+                  label: const Text('Add'),
+                ),
+              ],
+            ),
+          ),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 8),
+            child: Row(
+              children: ['All', 'To do', 'Done'].map((filter) {
+                return Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ChoiceChip(
+                    label: Text(filter),
+                    selected: _filter == filter,
+                    onSelected: (_) => setState(() => _filter = filter),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+          Expanded(
+            child: visibleTasks.isEmpty
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(36),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.task_alt_rounded,
+                            size: 48,
+                            color: AppTheme.green,
+                          ),
+                          const SizedBox(height: 14),
+                          Text(
+                            _filter == 'Done'
+                                ? 'Nothing completed yet'
+                                : "You're all caught up",
+                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: AppTheme.ink,
+                                ),
+                          ),
+                          const SizedBox(height: 6),
+                          const Text(
+                            'Add a task whenever something needs doing.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: AppTheme.muted),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                : ListView.separated(
+                    padding: const EdgeInsets.fromLTRB(22, 8, 22, 24),
+                    itemCount: visibleTasks.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 10),
+                    itemBuilder: (context, index) {
+                      final task = visibleTasks[index];
+                      return _TaskTile(
+                        task: task,
+                        onChanged: () => widget.onToggleTask(task),
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showAddTaskDialog() async {
+    final titleController = TextEditingController();
+    var category = 'General';
+    final result = await showDialog<(String, String)>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Add a task'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TextField(
+                controller: titleController,
+                autofocus: true,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: const InputDecoration(
+                  labelText: 'What needs doing?',
+                  hintText: 'e.g. Take out the recycling',
+                ),
+                onSubmitted: (value) {
+                  final title = value.trim();
+                  if (title.isNotEmpty) {
+                    Navigator.of(context).pop((title, category));
+                  }
+                },
+              ),
+              const SizedBox(height: 16),
+              DropdownButtonFormField<String>(
+                value: category,
+                decoration: const InputDecoration(labelText: 'Space'),
+                items: const [
+                  'General',
+                  'Kitchen',
+                  'Living room',
+                  'Bedroom',
+                  'Bathroom',
+                ]
+                    .map((space) => DropdownMenuItem(
+                          value: space,
+                          child: Text(space),
+                        ))
+                    .toList(),
+                onChanged: (value) {
+                  if (value != null) {
+                    setDialogState(() => category = value);
+                  }
+                },
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () {
+                final title = titleController.text.trim();
+                if (title.isNotEmpty) {
+                  Navigator.of(context).pop((title, category));
+                }
+              },
+              child: const Text('Add task'),
+            ),
+          ],
+        ),
+      ),
+    );
+    titleController.dispose();
+    if (result != null && mounted) {
+      widget.onAddTask(result.$1, result.$2);
+    }
+  }
+}
+
+class _TaskTile extends StatelessWidget {
+  const _TaskTile({required this.task, required this.onChanged});
+
+  final HomeTask task;
+  final VoidCallback onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppTheme.line),
+      ),
+      child: CheckboxListTile(
+        value: task.isComplete,
+        onChanged: (_) => onChanged(),
+        controlAffinity: ListTileControlAffinity.leading,
+        activeColor: AppTheme.green,
+        title: Text(
+          task.title,
+          style: TextStyle(
+            color: task.isComplete ? AppTheme.muted : AppTheme.ink,
+            fontWeight: FontWeight.w700,
+            decoration: task.isComplete ? TextDecoration.lineThrough : null,
+          ),
+        ),
+        subtitle: Text(task.category),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      ),
+    );
+  }
+}

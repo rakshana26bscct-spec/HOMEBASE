@@ -1,20 +1,25 @@
-# Source-Code/
+# HOMEBASE Flutter App
 
-The Flutter application lives here. All `flutter` commands run from this folder.
+HOMEBASE is a lightweight home organizer built with Flutter and Dart. Track
+everyday household tasks, assign them to a room, and see a simple overview of
+your home. Task changes are stored locally on the device, so the app works
+offline and does not require an account or backend.
 
-```powershell
-cd Source-Code
+## Run
+
+Run these commands from this folder:
+
+```shell
 flutter pub get
-flutter run -d chrome --web-port=8080
-flutter run            # Android device / emulator
+flutter run
+```
+
+For Android:
+
+```shell
 flutter build apk --release
 ```
 
-## Starting a new project here
-
-If this folder is empty, scaffold the app in place:
-
-```powershell
-flutter create . --project-name <your_app> --org com.example --platforms=android,web
-```
+The app starts with example household tasks. Add tasks, mark them complete,
+and filter the list by status.
 

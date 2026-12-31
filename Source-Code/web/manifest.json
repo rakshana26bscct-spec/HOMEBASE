@@ -1,11 +1,11 @@
 {
-    "name": "rainwater_calculator",
-    "short_name": "rainwater_calculator",
+    "name": "HOMEBASE",
+    "short_name": "HOMEBASE",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#F7F7F1",
+    "theme_color": "#315C48",
+    "description": "A calm, offline-first home organizer.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
