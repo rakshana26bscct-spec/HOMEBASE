@@ -34,5 +34,8 @@ items, with suggested fixes and a mark-repair-complete action. On Android, attac
 hazard photos from the gallery or camera; attachments are stored locally on the
 device. Android users can opt in to a daily safety-improvement reminder from
 Fix List > Hazards and choose its local time (9:00 AM by default). Reminders are
-cancelled when no unchecked hazards remain.
+cancelled when no unchecked hazards remain. Each unchecked hazard can also have
+its own one-time re-check notification, scheduled for a chosen date and time;
+scheduled re-checks appear on the hazard and are cancelled when the repair is
+marked complete.
 

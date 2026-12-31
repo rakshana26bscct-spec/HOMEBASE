@@ -218,6 +218,7 @@ void main() {
       find.text('Rugs and mats are secure and lie flat.'),
       findsWidgets,
     );
+    expect(find.text('Schedule re-check'), findsWidgets);
     expect(
       find.textContaining('The rug edge curls near the bed.'),
       findsOneWidget,

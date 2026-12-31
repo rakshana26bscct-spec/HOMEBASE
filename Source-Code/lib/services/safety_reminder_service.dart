@@ -103,8 +103,59 @@ class SafetyReminderService {
     );
   }
 
+  Future<void> scheduleRecheck({
+    required String room,
+    required String hazardId,
+    required String hazardLabel,
+    required DateTime scheduledAt,
+  }) async {
+    await _initialize();
+    if (!scheduledAt.isAfter(DateTime.now())) {
+      throw ArgumentError.value(
+        scheduledAt,
+        'scheduledAt',
+        'Must be in the future.',
+      );
+    }
+
+    await _notifications.zonedSchedule(
+      _recheckNotificationId(room, hazardId),
+      'HOMEBASE re-check reminder',
+      '$hazardLabel in $room is due for a re-check.',
+      timezone.TZDateTime.from(scheduledAt, timezone.local),
+      const NotificationDetails(
+        android: AndroidNotificationDetails(
+          _channelId,
+          _channelName,
+          channelDescription:
+              'One-time reminders to re-check home safety improvements.',
+          importance: Importance.defaultImportance,
+          priority: Priority.defaultPriority,
+        ),
+      ),
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+    );
+  }
+
+  Future<void> cancelRecheck({
+    required String room,
+    required String hazardId,
+  }) async {
+    await _initialize();
+    await _notifications.cancel(_recheckNotificationId(room, hazardId));
+  }
+
   Future<void> cancel() async {
     if (!_isInitialized) return;
     await _notifications.cancel(_notificationId);
+  }
+
+  int _recheckNotificationId(String room, String hazardId) {
+    var hash = 0x811c9dc5;
+    for (final codeUnit in '$room::$hazardId'.codeUnits) {
+      hash = ((hash ^ codeUnit) * 0x01000193) & 0x7fffffff;
+    }
+    if (hash == 0) return 1;
+    return hash == _notificationId ? hash + 1 : hash;
   }
 }

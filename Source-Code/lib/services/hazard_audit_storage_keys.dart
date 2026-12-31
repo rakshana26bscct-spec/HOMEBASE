@@ -13,4 +13,7 @@ abstract final class HazardAuditStorageKeys {
 
   static String photos(String room, String hazardId) =>
       'homebase.hazard_photos.${Uri.encodeComponent(room)}.$hazardId';
+
+  static String recheckReminder(String room, String hazardId) =>
+      'homebase.recheck.${Uri.encodeComponent(room)}.$hazardId';
 }

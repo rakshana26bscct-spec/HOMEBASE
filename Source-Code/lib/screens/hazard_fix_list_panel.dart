@@ -53,6 +53,7 @@ class _HazardFixListPanelState extends State<HazardFixListPanel> {
     try {
       final preferences = await SharedPreferences.getInstance();
       final hazards = <_HazardFixItem>[];
+      String? recheckLoadError;
       final rooms = [
         ...HomeRoom.defaultNames,
         ...HomeRoom.normalizeCustomNames(widget.rooms),
@@ -64,11 +65,30 @@ class _HazardFixListPanelState extends State<HazardFixListPanel> {
             ) ??
             const [];
         for (final check in FallHazardChecks.forRoom(room)) {
-          if (checkedIds.contains(check.id)) continue;
+          if (checkedIds.contains(check.id)) {
+            try {
+              await _clearStoredRecheck(preferences, room, check.id);
+            } on Object catch (error) {
+              recheckLoadError = 'Could not clear a completed re-check: $error';
+            }
+            continue;
+          }
 
           final storedRisk = preferences.getString(
             HazardAuditStorageKeys.risk(room, check.id),
           );
+          var recheckAt = DateTime.tryParse(
+            preferences.getString(
+                  HazardAuditStorageKeys.recheckReminder(room, check.id),
+                ) ??
+                '',
+          )?.toLocal();
+          if (recheckAt != null && !recheckAt.isAfter(DateTime.now())) {
+            await preferences.remove(
+              HazardAuditStorageKeys.recheckReminder(room, check.id),
+            );
+            recheckAt = null;
+          }
           final risk = _riskLevelFromStorage(storedRisk);
           final note = preferences.getString(
             HazardAuditStorageKeys.note(room, check.id),
@@ -84,6 +104,7 @@ class _HazardFixListPanelState extends State<HazardFixListPanel> {
               risk: risk,
               note: note,
               photoCount: photoCount,
+              recheckAt: recheckAt,
             ),
           );
         }
@@ -115,6 +136,20 @@ class _HazardFixListPanelState extends State<HazardFixListPanel> {
       if (reminderEnabled && SafetyReminderService.instance.isSupported) {
         await _syncReminder(hazards.length);
       }
+      if (SafetyReminderService.instance.isSupported) {
+        for (final hazard in hazards) {
+          final recheckAt = hazard.recheckAt;
+          if (recheckAt == null) continue;
+          try {
+            await _scheduleStoredRecheck(hazard, recheckAt);
+          } on Object catch (error) {
+            recheckLoadError = 'Could not restore a re-check reminder: $error';
+          }
+        }
+      }
+      if (recheckLoadError != null && mounted) {
+        setState(() => _reminderError = recheckLoadError);
+      }
     } on Object catch (error) {
       if (mounted) {
         setState(() {
@@ -135,6 +170,183 @@ class _HazardFixListPanelState extends State<HazardFixListPanel> {
 
   String _itemKey(_HazardFixItem item) =>
       'fix-hazard-${Uri.encodeComponent(item.room)}-${item.check.id}';
+
+  Future<void> _clearStoredRecheck(
+    SharedPreferences preferences,
+    String room,
+    String hazardId,
+  ) async {
+    final key = HazardAuditStorageKeys.recheckReminder(room, hazardId);
+    if (!preferences.containsKey(key)) return;
+    if (SafetyReminderService.instance.isSupported) {
+      await SafetyReminderService.instance.cancelRecheck(
+        room: room,
+        hazardId: hazardId,
+      );
+    }
+    final removed = await preferences.remove(key);
+    if (!removed) throw StateError('The device did not clear this reminder.');
+  }
+
+  Future<void> _scheduleStoredRecheck(
+    _HazardFixItem item,
+    DateTime scheduledAt,
+  ) {
+    return SafetyReminderService.instance.scheduleRecheck(
+      room: item.room,
+      hazardId: item.check.id,
+      hazardLabel: item.check.label,
+      scheduledAt: scheduledAt,
+    );
+  }
+
+  Future<void> _scheduleRecheck(_HazardFixItem item) async {
+    final now = DateTime.now();
+    final previousTime = item.recheckAt;
+    final initialDate = previousTime != null && previousTime.isAfter(now)
+        ? previousTime
+        : now.add(const Duration(days: 1));
+    final date = await showDatePicker(
+      context: context,
+      initialDate: DateTime(
+        initialDate.year,
+        initialDate.month,
+        initialDate.day,
+      ),
+      firstDate: DateTime(now.year, now.month, now.day),
+      lastDate: DateTime(now.year + 5),
+    );
+    if (date == null || !mounted) return;
+
+    final initialTime = previousTime != null && previousTime.isAfter(now)
+        ? TimeOfDay.fromDateTime(previousTime)
+        : TimeOfDay.fromDateTime(now.add(const Duration(hours: 1)));
+    final time = await showTimePicker(
+      context: context,
+      initialTime: initialTime,
+    );
+    if (time == null || !mounted) return;
+
+    final scheduledAt = DateTime(
+      date.year,
+      date.month,
+      date.day,
+      time.hour,
+      time.minute,
+    );
+    if (!scheduledAt.isAfter(DateTime.now())) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Choose a re-check time in the future.')),
+      );
+      return;
+    }
+
+    final service = SafetyReminderService.instance;
+    try {
+      if (!await service.requestPermission()) {
+        throw StateError('Notification permission was not granted.');
+      }
+      final preferences = await SharedPreferences.getInstance();
+      final key = HazardAuditStorageKeys.recheckReminder(
+        item.room,
+        item.check.id,
+      );
+      final previousStoredTime = preferences.getString(key);
+      final saved = await preferences.setString(
+        key,
+        scheduledAt.toIso8601String(),
+      );
+      if (!saved) throw StateError('The device did not save this reminder.');
+
+      try {
+        await _scheduleStoredRecheck(item, scheduledAt);
+      } on Object {
+        if (previousStoredTime == null) {
+          await preferences.remove(key);
+          await service.cancelRecheck(
+            room: item.room,
+            hazardId: item.check.id,
+          );
+        } else {
+          await preferences.setString(key, previousStoredTime);
+          final oldTime = DateTime.tryParse(previousStoredTime)?.toLocal();
+          if (oldTime != null && oldTime.isAfter(DateTime.now())) {
+            await _scheduleStoredRecheck(item, oldTime);
+          }
+        }
+        rethrow;
+      }
+
+      if (mounted) {
+        setState(() {
+          _replaceHazard(
+            item,
+            _HazardFixItem(
+              room: item.room,
+              check: item.check,
+              risk: item.risk,
+              note: item.note,
+              photoCount: item.photoCount,
+              recheckAt: scheduledAt,
+            ),
+          );
+          _reminderError = null;
+        });
+      }
+    } on Object catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not schedule re-check: $error')),
+        );
+      }
+    }
+  }
+
+  Future<void> _cancelRecheck(_HazardFixItem item) async {
+    try {
+      await SafetyReminderService.instance.cancelRecheck(
+        room: item.room,
+        hazardId: item.check.id,
+      );
+      final preferences = await SharedPreferences.getInstance();
+      final removed = await preferences.remove(
+        HazardAuditStorageKeys.recheckReminder(item.room, item.check.id),
+      );
+      if (!removed) {
+        throw StateError('The device did not clear this reminder.');
+      }
+      if (mounted) {
+        setState(() {
+          _replaceHazard(
+            item,
+            _HazardFixItem(
+              room: item.room,
+              check: item.check,
+              risk: item.risk,
+              note: item.note,
+              photoCount: item.photoCount,
+            ),
+          );
+          _reminderError = null;
+        });
+      }
+    } on Object catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not cancel re-check: $error')),
+        );
+      }
+    }
+  }
+
+  void _replaceHazard(_HazardFixItem previous, _HazardFixItem updated) {
+    final index = _hazards.indexWhere(
+      (hazard) =>
+          hazard.room == previous.room &&
+          hazard.check.id == previous.check.id,
+    );
+    if (index >= 0) _hazards[index] = updated;
+  }
 
   Future<void> _syncReminder(int pendingHazardCount) async {
     try {
@@ -271,6 +483,17 @@ class _HazardFixListPanelState extends State<HazardFixListPanel> {
                 hazard.room == item.room && hazard.check.id == item.check.id,
           );
         });
+      }
+      try {
+        await _clearStoredRecheck(preferences, item.room, item.check.id);
+      } on Object catch (error) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Could not cancel re-check reminder: $error'),
+            ),
+          );
+        }
       }
       if (_reminderEnabled) await _syncReminder(_hazards.length);
     } on Object catch (error) {
@@ -439,6 +662,9 @@ class _HazardFixListPanelState extends State<HazardFixListPanel> {
           item: item,
           isResolving: _resolvingRooms.contains(item.room),
           onMarkRepairComplete: () => _markRepairComplete(item),
+          isRecheckSupported: SafetyReminderService.instance.isSupported,
+          onScheduleRecheck: () => _scheduleRecheck(item),
+          onCancelRecheck: () => _cancelRecheck(item),
         );
       },
     );
@@ -452,6 +678,7 @@ class _HazardFixItem {
     required this.risk,
     required this.note,
     required this.photoCount,
+    this.recheckAt,
   });
 
   final String room;
@@ -459,6 +686,7 @@ class _HazardFixItem {
   final HazardRiskLevel? risk;
   final String? note;
   final int photoCount;
+  final DateTime? recheckAt;
 }
 
 class _HazardFixTile extends StatelessWidget {
@@ -467,11 +695,17 @@ class _HazardFixTile extends StatelessWidget {
     required this.item,
     required this.isResolving,
     required this.onMarkRepairComplete,
+    required this.isRecheckSupported,
+    required this.onScheduleRecheck,
+    required this.onCancelRecheck,
   });
 
   final _HazardFixItem item;
   final bool isResolving;
   final VoidCallback onMarkRepairComplete;
+  final bool isRecheckSupported;
+  final VoidCallback onScheduleRecheck;
+  final VoidCallback onCancelRecheck;
 
   @override
   Widget build(BuildContext context) {
@@ -551,14 +785,51 @@ class _HazardFixTile extends StatelessWidget {
               ],
             ),
           ],
-          const SizedBox(height: 8),
-          Align(
-            alignment: Alignment.centerRight,
-            child: OutlinedButton.icon(
-              onPressed: isResolving ? null : onMarkRepairComplete,
-              icon: const Icon(Icons.check_circle_outline_rounded),
-              label: Text(isResolving ? 'Saving...' : 'Mark repair complete'),
+          if (item.recheckAt != null) ...[
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                const Icon(
+                  Icons.notifications_active_outlined,
+                  size: 18,
+                  color: AppTheme.orange,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'Re-check: '
+                    '${MaterialLocalizations.of(context).formatMediumDate(item.recheckAt!)} '
+                    'at ${TimeOfDay.fromDateTime(item.recheckAt!).format(context)}',
+                    style: const TextStyle(color: AppTheme.ink),
+                  ),
+                ),
+              ],
             ),
+          ],
+          const SizedBox(height: 8),
+          Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 8,
+            children: [
+              if (isRecheckSupported)
+                TextButton.icon(
+                  onPressed: isResolving ? null : onScheduleRecheck,
+                  icon: const Icon(Icons.notifications_active_outlined),
+                  label: Text(
+                    item.recheckAt == null ? 'Schedule re-check' : 'Change',
+                  ),
+                ),
+              if (item.recheckAt != null)
+                TextButton(
+                  onPressed: isResolving ? null : onCancelRecheck,
+                  child: const Text('Cancel reminder'),
+                ),
+              OutlinedButton.icon(
+                onPressed: isResolving ? null : onMarkRepairComplete,
+                icon: const Icon(Icons.check_circle_outline_rounded),
+                label: Text(isResolving ? 'Saving...' : 'Mark repair complete'),
+              ),
+            ],
           ),
         ],
       ),
