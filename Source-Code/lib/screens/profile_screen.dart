@@ -17,10 +17,8 @@ class ProfileScreen extends StatelessWidget {
         children: [
           Text(
             'Your home',
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  color: AppTheme.ink,
-                  fontWeight: FontWeight.w800,
-                ),
+            style: Theme.of(context).textTheme.headlineSmall
+                ?.copyWith(color: AppTheme.ink, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 5),
           const Text(
@@ -116,16 +114,21 @@ class _InfoTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: AppTheme.line),
       ),
-      child: ListTile(
-        leading: Icon(icon, color: AppTheme.orange),
-        title: Text(
-          title,
-          style: const TextStyle(
-            color: AppTheme.ink,
-            fontWeight: FontWeight.w700,
+      child: Material(
+        color: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        clipBehavior: Clip.antiAlias,
+        child: ListTile(
+          leading: Icon(icon, color: AppTheme.orange),
+          title: Text(
+            title,
+            style: const TextStyle(
+              color: AppTheme.ink,
+              fontWeight: FontWeight.w700,
+            ),
           ),
+          subtitle: Text(detail),
         ),
-        subtitle: Text(detail),
       ),
     );
   }

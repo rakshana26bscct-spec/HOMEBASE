@@ -29,11 +29,9 @@ class SafetyReminderService {
 
     timezone_data.initializeTimeZones();
     final localTimezone = await FlutterTimezone.getLocalTimezone();
-    timezone.setLocalLocation(
-      timezone.getLocation(localTimezone.name),
-    );
+    timezone.setLocalLocation(timezone.getLocation(localTimezone.identifier));
     final initialized = await _notifications.initialize(
-      const InitializationSettings(
+      settings: const InitializationSettings(
         android: AndroidInitializationSettings('@mipmap/ic_launcher'),
       ),
     );
@@ -47,7 +45,8 @@ class SafetyReminderService {
     await _initialize();
     final androidNotifications = _notifications
         .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>();
+          AndroidFlutterLocalNotificationsPlugin
+        >();
     return await androidNotifications?.requestNotificationsPermission() ??
         false;
   }
@@ -59,7 +58,7 @@ class SafetyReminderService {
   }) async {
     await _initialize();
     if (pendingHazardCount <= 0) {
-      await _notifications.cancel(_notificationId);
+      await _notifications.cancel(id: _notificationId);
       return;
     }
 
@@ -84,11 +83,12 @@ class SafetyReminderService {
     }
 
     await _notifications.zonedSchedule(
-      _notificationId,
-      'HOMEBASE safety check-in',
-      '$pendingHazardCount safety ${pendingHazardCount == 1 ? 'improvement needs' : 'improvements need'} attention.',
-      scheduledTime,
-      const NotificationDetails(
+      id: _notificationId,
+      title: 'HOMEBASE safety check-in',
+      body:
+          '$pendingHazardCount safety ${pendingHazardCount == 1 ? 'improvement needs' : 'improvements need'} attention.',
+      scheduledDate: scheduledTime,
+      notificationDetails: const NotificationDetails(
         android: AndroidNotificationDetails(
           _channelId,
           _channelName,
@@ -119,11 +119,11 @@ class SafetyReminderService {
     }
 
     await _notifications.zonedSchedule(
-      _recheckNotificationId(room, hazardId),
-      'HOMEBASE re-check reminder',
-      '$hazardLabel in $room is due for a re-check.',
-      timezone.TZDateTime.from(scheduledAt, timezone.local),
-      const NotificationDetails(
+      id: _recheckNotificationId(room, hazardId),
+      title: 'HOMEBASE re-check reminder',
+      body: '$hazardLabel in $room is due for a re-check.',
+      scheduledDate: timezone.TZDateTime.from(scheduledAt, timezone.local),
+      notificationDetails: const NotificationDetails(
         android: AndroidNotificationDetails(
           _channelId,
           _channelName,
@@ -142,12 +142,12 @@ class SafetyReminderService {
     required String hazardId,
   }) async {
     await _initialize();
-    await _notifications.cancel(_recheckNotificationId(room, hazardId));
+    await _notifications.cancel(id: _recheckNotificationId(room, hazardId));
   }
 
   Future<void> cancel() async {
     if (!_isInitialized) return;
-    await _notifications.cancel(_notificationId);
+    await _notifications.cancel(id: _notificationId);
   }
 
   int _recheckNotificationId(String room, String hazardId) {

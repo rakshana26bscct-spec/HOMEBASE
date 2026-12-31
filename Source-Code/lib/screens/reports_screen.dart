@@ -56,11 +56,12 @@ class _ReportsScreenState extends State<ReportsScreen> {
       ];
       for (final room in rooms) {
         final checks = FallHazardChecks.forRoom(room);
-        final checkedIds = (preferences.getStringList(
-                  HazardAuditStorageKeys.checklist(room),
-                ) ??
-                const <String>[])
-            .toSet();
+        final checkedIds =
+            (preferences.getStringList(
+                      HazardAuditStorageKeys.checklist(room),
+                    ) ??
+                    const <String>[])
+                .toSet();
         final riskCounts = {
           for (final level in HazardRiskLevel.values) level: 0,
         };
@@ -75,8 +76,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
             }
           }
         }
-        final reviewedCount =
-            checks.where((check) => checkedIds.contains(check.id)).length;
+        final reviewedCount = checks
+            .where((check) => checkedIds.contains(check.id))
+            .length;
         results.add(
           _RoomAuditResult(
             room: room,
@@ -107,11 +109,11 @@ class _ReportsScreenState extends State<ReportsScreen> {
   @override
   Widget build(BuildContext context) {
     final totalCount = widget.tasks.length;
-    final completedCount =
-        widget.tasks.where((task) => task.isComplete).length;
+    final completedCount = widget.tasks.where((task) => task.isComplete).length;
     final openCount = totalCount - completedCount;
-    final completionRate =
-        totalCount == 0 ? 0 : (completedCount / totalCount * 100).round();
+    final completionRate = totalCount == 0
+        ? 0
+        : (completedCount / totalCount * 100).round();
 
     return SafeArea(
       child: ListView(
@@ -119,10 +121,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
         children: [
           Text(
             'Reports',
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  color: AppTheme.ink,
-                  fontWeight: FontWeight.w800,
-                ),
+            style: Theme.of(context).textTheme.headlineSmall
+                ?.copyWith(color: AppTheme.ink, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 5),
           const Text(
@@ -166,10 +166,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
           const SizedBox(height: 24),
           Text(
             'Home safety audit',
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  color: AppTheme.ink,
-                  fontWeight: FontWeight.w800,
-                ),
+            style: Theme.of(context).textTheme.titleLarge
+                ?.copyWith(color: AppTheme.ink, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 10),
           _AuditReport(
@@ -194,10 +192,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 Expanded(
                   child: Text(
                     'Reports use task and room-audit details saved on this device.',
-                    style: TextStyle(
-                      color: AppTheme.muted,
-                      height: 1.4,
-                    ),
+                    style: TextStyle(color: AppTheme.muted, height: 1.4),
                   ),
                 ),
               ],
@@ -269,15 +264,18 @@ class _AuditReport extends StatelessWidget {
       );
     }
 
-    final totalCount =
-        results.fold<int>(0, (total, result) => total + result.totalCount);
+    final totalCount = results.fold<int>(
+      0,
+      (total, result) => total + result.totalCount,
+    );
     final reviewedCount = results.fold<int>(
       0,
       (total, result) => total + result.reviewedCount,
     );
     final followUpCount = totalCount - reviewedCount;
-    final completedAuditCount =
-        results.where((result) => result.isComplete).length;
+    final completedAuditCount = results
+        .where((result) => result.isComplete)
+        .length;
     final pendingAuditCount = results.length - completedAuditCount;
     final progress = totalCount == 0 ? 0.0 : reviewedCount / totalCount;
     final riskCounts = {
@@ -287,8 +285,10 @@ class _AuditReport extends StatelessWidget {
           (total, result) => total + result.riskCounts[level]!,
         ),
     };
-    final ratedFollowUps =
-        riskCounts.values.fold<int>(0, (total, count) => total + count);
+    final ratedFollowUps = riskCounts.values.fold<int>(
+      0,
+      (total, count) => total + count,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -338,9 +338,9 @@ class _AuditReport extends StatelessWidget {
               Text(
                 '$reviewedCount of $totalCount items checked',
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      color: AppTheme.ink,
-                      fontWeight: FontWeight.w800,
-                    ),
+                  color: AppTheme.ink,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
               const SizedBox(height: 4),
               Text(
@@ -354,8 +354,9 @@ class _AuditReport extends StatelessWidget {
                 borderRadius: BorderRadius.circular(8),
                 child: LinearProgressIndicator(
                   value: progress,
-                  semanticsLabel: 'Home safety checklist progress',
-                  semanticsValue: '$reviewedCount of $totalCount items checked',
+                  semanticsLabel:
+                      'Home safety checklist progress: $reviewedCount of $totalCount items checked',
+                  semanticsValue: '${(progress * 100).round()}',
                   minHeight: 8,
                   color: AppTheme.orange,
                   backgroundColor: AppTheme.line,
@@ -466,9 +467,9 @@ class _RoomAuditCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(8),
             child: LinearProgressIndicator(
               value: progress,
-              semanticsLabel: '${result.room} audit progress',
-              semanticsValue:
-                  '${result.reviewedCount} of ${result.totalCount} items checked',
+              semanticsLabel:
+                  '${result.room} audit progress: ${result.reviewedCount} of ${result.totalCount} items checked',
+              semanticsValue: '${(progress * 100).round()}',
               minHeight: 6,
               color: AppTheme.orange,
               backgroundColor: AppTheme.line,
@@ -572,10 +573,10 @@ class _CompletionReport extends StatelessWidget {
           Text(
             'TASK COMPLETION',
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: Colors.white.withValues(alpha: 0.8),
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.2,
-                ),
+              color: Colors.white.withValues(alpha: 0.8),
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.2,
+            ),
           ),
           const SizedBox(height: 10),
           Row(
@@ -584,18 +585,22 @@ class _CompletionReport extends StatelessWidget {
               Text(
                 '$completionRate%',
                 style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w900,
-                      height: 1,
-                    ),
+                  color: Colors.white,
+                  fontWeight: FontWeight.w900,
+                  height: 1,
+                ),
               ),
               const SizedBox(width: 10),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: Text(
-                  '$completedCount of $totalCount complete',
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.85),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text(
+                    '$completedCount of $totalCount complete',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.85),
+                    ),
                   ),
                 ),
               ),
@@ -606,8 +611,9 @@ class _CompletionReport extends StatelessWidget {
             borderRadius: BorderRadius.circular(8),
             child: LinearProgressIndicator(
               value: progress,
-              semanticsLabel: 'Task completion',
-              semanticsValue: '$completedCount of $totalCount tasks complete',
+              semanticsLabel:
+                  'Task completion: $completedCount of $totalCount tasks complete',
+              semanticsValue: '${(progress * 100).round()}',
               minHeight: 8,
               color: Colors.white,
               backgroundColor: Colors.white.withValues(alpha: 0.25),
@@ -647,19 +653,16 @@ class _ReportMetric extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             value,
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  color: AppTheme.ink,
-                  fontWeight: FontWeight.w800,
-                ),
+            style: Theme.of(context).textTheme.titleLarge
+                ?.copyWith(color: AppTheme.ink, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 2),
           Text(
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppTheme.muted,
-                ),
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: AppTheme.muted),
           ),
         ],
       ),

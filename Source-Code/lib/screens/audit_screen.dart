@@ -43,9 +43,9 @@ class AuditScreen extends StatelessWidget {
                 child: Text(
                   'Home audit',
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        color: AppTheme.ink,
-                        fontWeight: FontWeight.w800,
-                      ),
+                    color: AppTheme.ink,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
               TextButton.icon(
@@ -70,10 +70,8 @@ class AuditScreen extends StatelessWidget {
           const SizedBox(height: 26),
           Text(
             'By room',
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  color: AppTheme.ink,
-                  fontWeight: FontWeight.w800,
-                ),
+            style: Theme.of(context).textTheme.titleLarge
+                ?.copyWith(color: AppTheme.ink, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 12),
           ...roomNames.map(
@@ -99,19 +97,19 @@ class AuditScreen extends StatelessWidget {
   }
 
   Future<void> _showAddRoomDialog(BuildContext context) async {
-    final controller = TextEditingController();
     final existingRooms = [
       HomeRoom.generalCategory,
       ...HomeRoom.defaultNames,
       ...customRooms,
     ];
+    var roomNameInput = '';
     String? errorText;
     final roomName = await showDialog<String>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) {
           void submitRoom() {
-            final name = HomeRoom.canonicalize(controller.text);
+            final name = HomeRoom.canonicalize(roomNameInput);
             if (name.isEmpty) {
               setDialogState(() => errorText = 'Enter a room name.');
               return;
@@ -126,7 +124,6 @@ class AuditScreen extends StatelessWidget {
           return AlertDialog(
             title: const Text('Create a room'),
             content: TextField(
-              controller: controller,
               autofocus: true,
               maxLength: 30,
               textCapitalization: TextCapitalization.words,
@@ -135,7 +132,8 @@ class AuditScreen extends StatelessWidget {
                 helperText: 'Give your space a name.',
                 errorText: errorText,
               ),
-              onChanged: (_) {
+              onChanged: (value) {
+                roomNameInput = value;
                 if (errorText != null) {
                   setDialogState(() => errorText = null);
                 }
@@ -156,7 +154,6 @@ class AuditScreen extends StatelessWidget {
         },
       ),
     );
-    controller.dispose();
     if (roomName != null) await onAddRoom(roomName);
   }
 }
@@ -194,9 +191,9 @@ class _AuditOverview extends StatelessWidget {
               Text(
                 'Checklist status',
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      color: AppTheme.ink,
-                      fontWeight: FontWeight.w800,
-                    ),
+                  color: AppTheme.ink,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ],
           ),
@@ -205,17 +202,17 @@ class _AuditOverview extends StatelessWidget {
             totalCount == 0
                 ? 'Add tasks to start your home audit.'
                 : '$completedCount of $totalCount tasks complete',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: AppTheme.muted,
-                ),
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: AppTheme.muted),
           ),
           const SizedBox(height: 10),
           ClipRRect(
             borderRadius: BorderRadius.circular(8),
             child: LinearProgressIndicator(
               value: progress,
-              semanticsLabel: 'Household task completion',
-              semanticsValue: '$completedCount of $totalCount tasks complete',
+              semanticsLabel:
+                  'Household task completion: $completedCount of $totalCount tasks complete',
+              semanticsValue: '${(progress * 100).round()}',
               minHeight: 8,
               color: AppTheme.orange,
               backgroundColor: AppTheme.orangeSoft,
@@ -225,16 +222,10 @@ class _AuditOverview extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: _CountMetric(
-                  label: 'Completed',
-                  count: completedCount,
-                ),
+                child: _CountMetric(label: 'Completed', count: completedCount),
               ),
               Expanded(
-                child: _CountMetric(
-                  label: 'Needs attention',
-                  count: openCount,
-                ),
+                child: _CountMetric(label: 'Needs attention', count: openCount),
               ),
             ],
           ),
@@ -266,16 +257,13 @@ class _CountMetric extends StatelessWidget {
       children: [
         Text(
           '$count',
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                color: AppTheme.ink,
-                fontWeight: FontWeight.w800,
-              ),
+          style: Theme.of(context).textTheme.titleLarge
+              ?.copyWith(color: AppTheme.ink, fontWeight: FontWeight.w800),
         ),
         Text(
           label,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: AppTheme.muted,
-              ),
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: AppTheme.muted),
         ),
       ],
     );
@@ -301,10 +289,11 @@ class _RoomAuditCard extends StatelessWidget {
     final statusIcon = !hasTasks
         ? Icons.circle_outlined
         : openCount == 0
-            ? Icons.check_circle_rounded
-            : Icons.pending_outlined;
-    final statusColor =
-        hasTasks && openCount == 0 ? AppTheme.orange : AppTheme.muted;
+        ? Icons.check_circle_rounded
+        : Icons.pending_outlined;
+    final statusColor = hasTasks && openCount == 0
+        ? AppTheme.orange
+        : AppTheme.muted;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
@@ -341,29 +330,24 @@ class _RoomAuditCard extends StatelessWidget {
                       Text(
                         room,
                         style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                              color: AppTheme.ink,
-                              fontWeight: FontWeight.w700,
-                            ),
+                          color: AppTheme.ink,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                       const SizedBox(height: 3),
                       Text(
                         !hasTasks
                             ? 'No tasks yet'
                             : openCount == 0
-                                ? '$completedCount completed'
-                                : '$openCount to do · $completedCount completed',
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: AppTheme.muted,
-                            ),
+                            ? '$completedCount completed'
+                            : '$openCount to do · $completedCount completed',
+                        style: Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(color: AppTheme.muted),
                       ),
                     ],
                   ),
                 ),
-                Icon(
-                  statusIcon,
-                  color: statusColor,
-                  size: 20,
-                ),
+                Icon(statusIcon, color: statusColor, size: 20),
                 const SizedBox(width: 4),
                 const Icon(Icons.chevron_right_rounded, color: AppTheme.muted),
               ],

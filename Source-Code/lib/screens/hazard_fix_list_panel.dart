@@ -71,9 +71,8 @@ class _HazardFixListPanelState extends State<HazardFixListPanel> {
       ];
 
       for (final room in rooms) {
-        final checkedIds = preferences.getStringList(
-              HazardAuditStorageKeys.checklist(room),
-            ) ??
+        final checkedIds =
+            preferences.getStringList(HazardAuditStorageKeys.checklist(room)) ??
             const [];
         for (final check in FallHazardChecks.forRoom(room)) {
           if (checkedIds.contains(check.id)) {
@@ -104,7 +103,8 @@ class _HazardFixListPanelState extends State<HazardFixListPanel> {
           final note = preferences.getString(
             HazardAuditStorageKeys.note(room, check.id),
           );
-          final photoCount = preferences
+          final photoCount =
+              preferences
                   .getStringList(HazardAuditStorageKeys.photos(room, check.id))
                   ?.length ??
               0;
@@ -121,18 +121,13 @@ class _HazardFixListPanelState extends State<HazardFixListPanel> {
         }
       }
 
-      final reminderEnabled = preferences.getBool(
-            SafetyReminderService.enabledPreferenceKey,
-          ) ??
+      final reminderEnabled =
+          preferences.getBool(SafetyReminderService.enabledPreferenceKey) ??
           false;
-      final reminderHour = preferences.getInt(
-            SafetyReminderService.hourPreferenceKey,
-          ) ??
-          9;
-      final reminderMinute = preferences.getInt(
-            SafetyReminderService.minutePreferenceKey,
-          ) ??
-          0;
+      final reminderHour =
+          preferences.getInt(SafetyReminderService.hourPreferenceKey) ?? 9;
+      final reminderMinute =
+          preferences.getInt(SafetyReminderService.minutePreferenceKey) ?? 0;
 
       if (mounted) {
         setState(() {
@@ -307,10 +302,7 @@ class _HazardFixListPanelState extends State<HazardFixListPanel> {
       } on Object {
         if (previousStoredTime == null) {
           await preferences.remove(key);
-          await service.cancelRecheck(
-            room: item.room,
-            hazardId: item.check.id,
-          );
+          await service.cancelRecheck(room: item.room, hazardId: item.check.id);
         } else {
           await preferences.setString(key, previousStoredTime);
           final oldTime = DateTime.tryParse(previousStoredTime)?.toLocal();
@@ -386,8 +378,7 @@ class _HazardFixListPanelState extends State<HazardFixListPanel> {
   void _replaceHazard(_HazardFixItem previous, _HazardFixItem updated) {
     final index = _hazards.indexWhere(
       (hazard) =>
-          hazard.room == previous.room &&
-          hazard.check.id == previous.check.id,
+          hazard.room == previous.room && hazard.check.id == previous.check.id,
     );
     if (index >= 0) _hazards[index] = updated;
   }
@@ -553,31 +544,34 @@ class _HazardFixListPanelState extends State<HazardFixListPanel> {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(22, 8, 22, 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Hazards to fix',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      color: AppTheme.ink,
-                      fontWeight: FontWeight.w800,
-                    ),
-              ),
-              const SizedBox(height: 4),
-              const Text(
-                'Unchecked items from each room audit appear here. Mark a repair complete after fixing a hazard or confirming it is clear.',
-                style: TextStyle(color: AppTheme.muted, height: 1.4),
-              ),
-            ],
+    return CustomScrollView(
+      key: const ValueKey('hazard-fix-list-scroll-view'),
+      slivers: [
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(22, 4, 22, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Hazards to fix',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    color: AppTheme.ink,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Unresolved room checks appear here. Mark a repair complete after fixing the hazard.',
+                  style: TextStyle(color: AppTheme.muted, height: 1.4),
+                ),
+              ],
+            ),
           ),
         ),
-        _buildReminderCard(),
-        _buildHazardFilters(),
-        Expanded(child: _buildHazardList()),
+        SliverToBoxAdapter(child: _buildReminderCard()),
+        SliverToBoxAdapter(child: _buildHazardFilters()),
+        ..._buildHazardSlivers(),
       ],
     );
   }
@@ -589,7 +583,7 @@ class _HazardFixListPanelState extends State<HazardFixListPanel> {
     ];
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(22, 0, 22, 12),
+      padding: const EdgeInsets.fromLTRB(22, 0, 22, 4),
       child: Column(
         children: [
           TextField(
@@ -611,15 +605,17 @@ class _HazardFixListPanelState extends State<HazardFixListPanel> {
                     ),
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
           Row(
             children: [
               Expanded(
                 child: InputDecorator(
                   decoration: const InputDecoration(
                     labelText: 'Room',
-                    contentPadding:
-                        EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    contentPadding: EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 4,
+                    ),
                   ),
                   child: DropdownButtonHideUnderline(
                     child: DropdownButton<String>(
@@ -634,10 +630,7 @@ class _HazardFixListPanelState extends State<HazardFixListPanel> {
                         ...rooms.map(
                           (room) => DropdownMenuItem(
                             value: room,
-                            child: Text(
-                              room,
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                            child: Text(room, overflow: TextOverflow.ellipsis),
                           ),
                         ),
                       ],
@@ -655,8 +648,10 @@ class _HazardFixListPanelState extends State<HazardFixListPanel> {
                 child: InputDecorator(
                   decoration: const InputDecoration(
                     labelText: 'Risk',
-                    contentPadding:
-                        EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    contentPadding: EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 4,
+                    ),
                   ),
                   child: DropdownButtonHideUnderline(
                     child: DropdownButton<_HazardRiskFilter>(
@@ -699,18 +694,18 @@ class _HazardFixListPanelState extends State<HazardFixListPanel> {
   }
 
   String _riskFilterLabel(_HazardRiskFilter filter) => switch (filter) {
-        _HazardRiskFilter.all => 'All risks',
-        _HazardRiskFilter.unrated => 'Unrated',
-        _HazardRiskFilter.low => 'Low',
-        _HazardRiskFilter.medium => 'Medium',
-        _HazardRiskFilter.high => 'High',
-      };
+    _HazardRiskFilter.all => 'All risks',
+    _HazardRiskFilter.unrated => 'Unrated',
+    _HazardRiskFilter.low => 'Low',
+    _HazardRiskFilter.medium => 'Medium',
+    _HazardRiskFilter.high => 'High',
+  };
 
   Widget _buildReminderCard() {
     final service = SafetyReminderService.instance;
     if (!service.isSupported) {
       return const Padding(
-        padding: EdgeInsets.fromLTRB(22, 0, 22, 12),
+        padding: EdgeInsets.fromLTRB(22, 0, 22, 8),
         child: Align(
           alignment: Alignment.centerLeft,
           child: Text(
@@ -728,20 +723,21 @@ class _HazardFixListPanelState extends State<HazardFixListPanel> {
     final description = _hazards.isEmpty
         ? 'No open hazards. Reminders resume if a safety item needs attention.'
         : _reminderEnabled
-            ? 'A daily summary of ${_hazards.length} pending ${_hazards.length == 1 ? 'improvement' : 'improvements'}.'
-            : 'Get a daily reminder about pending safety improvements.';
+        ? 'A daily summary of ${_hazards.length} pending ${_hazards.length == 1 ? 'improvement' : 'improvements'}.'
+        : 'Get a daily reminder about pending safety improvements.';
 
     return Card(
-      margin: const EdgeInsets.fromLTRB(22, 0, 22, 12),
+      margin: const EdgeInsets.fromLTRB(22, 0, 22, 8),
       child: Column(
         children: [
           SwitchListTile(
             key: const ValueKey('safety-reminder-toggle'),
+            dense: true,
             value: _reminderEnabled,
             onChanged: _setReminderEnabled,
             title: const Text('Daily safety reminder'),
             subtitle: Text(description),
-            activeColor: AppTheme.orange,
+            activeThumbColor: AppTheme.orange,
           ),
           ListTile(
             key: const ValueKey('safety-reminder-time'),
@@ -765,96 +761,116 @@ class _HazardFixListPanelState extends State<HazardFixListPanel> {
     );
   }
 
-  Widget _buildHazardList() {
+  List<Widget> _buildHazardSlivers() {
     if (_isLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return const [
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: Center(child: CircularProgressIndicator()),
+        ),
+      ];
     }
     if (_loadError != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(_loadError!, textAlign: TextAlign.center),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: () => _loadHazards(refresh: true),
-                icon: const Icon(Icons.refresh_rounded),
-                label: const Text('Try again'),
+      return [
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(_loadError!, textAlign: TextAlign.center),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: () => _loadHazards(refresh: true),
+                    icon: const Icon(Icons.refresh_rounded),
+                    label: const Text('Try again'),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
-      );
+      ];
     }
     if (_hazards.isEmpty) {
-      return const Center(
-        child: Padding(
-          padding: EdgeInsets.all(28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.verified_user_outlined,
-                size: 48,
-                color: AppTheme.orange,
+      return const [
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: Center(
+            child: Padding(
+              padding: EdgeInsets.all(28),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.verified_user_outlined,
+                    size: 48,
+                    color: AppTheme.orange,
+                  ),
+                  SizedBox(height: 12),
+                  Text(
+                    'No unresolved hazards',
+                    style: TextStyle(
+                      color: AppTheme.ink,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  SizedBox(height: 6),
+                  Text(
+                    'Room checklist items you leave unchecked will appear here.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: AppTheme.muted),
+                  ),
+                ],
               ),
-              SizedBox(height: 12),
-              Text(
-                'No unresolved hazards',
-                style: TextStyle(
-                  color: AppTheme.ink,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              SizedBox(height: 6),
-              Text(
-                'Room checklist items you leave unchecked will appear here.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: AppTheme.muted),
-              ),
-            ],
+            ),
           ),
         ),
-      );
+      ];
     }
 
     final filteredHazards = _filteredHazards;
     if (filteredHazards.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.search_off_rounded,
-                size: 44,
-                color: AppTheme.orange,
+      return [
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(28),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.search_off_rounded,
+                    size: 44,
+                    color: AppTheme.orange,
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'No hazards match these filters',
+                    style: TextStyle(
+                      color: AppTheme.ink,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: _clearHazardFilters,
+                    child: const Text('Clear filters'),
+                  ),
+                ],
               ),
-              const SizedBox(height: 12),
-              const Text(
-                'No hazards match these filters',
-                style: TextStyle(
-                  color: AppTheme.ink,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 8),
-              TextButton(
-                onPressed: _clearHazardFilters,
-                child: const Text('Clear filters'),
-              ),
-            ],
+            ),
           ),
         ),
-      );
+      ];
     }
 
-    return Column(
-      children: [
-        Padding(
+    return [
+      SliverToBoxAdapter(
+        child: Padding(
           padding: const EdgeInsets.fromLTRB(22, 0, 22, 6),
           child: Align(
             alignment: Alignment.centerLeft,
@@ -868,14 +884,15 @@ class _HazardFixListPanelState extends State<HazardFixListPanel> {
             ),
           ),
         ),
-        Expanded(
-          child: ListView.separated(
-            padding: const EdgeInsets.fromLTRB(22, 4, 22, 24),
-            itemCount: filteredHazards.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 10),
-            itemBuilder: (context, index) {
-              final item = filteredHazards[index];
-              return _HazardFixTile(
+      ),
+      SliverPadding(
+        padding: const EdgeInsets.fromLTRB(22, 4, 22, 24),
+        sliver: SliverList(
+          delegate: SliverChildBuilderDelegate((context, index) {
+            final item = filteredHazards[index];
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: _HazardFixTile(
                 key: ValueKey(_itemKey(item)),
                 item: item,
                 isResolving: _resolvingRooms.contains(item.room),
@@ -883,12 +900,12 @@ class _HazardFixListPanelState extends State<HazardFixListPanel> {
                 isRecheckSupported: SafetyReminderService.instance.isSupported,
                 onScheduleRecheck: () => _scheduleRecheck(item),
                 onCancelRecheck: () => _cancelRecheck(item),
-              );
-            },
-          ),
+              ),
+            );
+          }, childCount: filteredHazards.length),
         ),
-      ],
-    );
+      ),
+    ];
   }
 }
 
@@ -972,10 +989,7 @@ class _HazardFixTile extends StatelessWidget {
           const SizedBox(height: 12),
           const Text(
             'Suggested fix',
-            style: TextStyle(
-              color: AppTheme.ink,
-              fontWeight: FontWeight.w700,
-            ),
+            style: TextStyle(color: AppTheme.ink, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 4),
           Text(

@@ -31,8 +31,8 @@ class _RoomAuditScreenState extends State<RoomAuditScreen> {
   Map<String, String> _hazardNotes = {};
   Map<String, HazardRiskLevel> _hazardRiskLevels = {};
   Map<String, List<String>> _hazardPhotos = {};
-  Set<String> _savingRiskIds = {};
-  Set<String> _uploadingPhotoIds = {};
+  final Set<String> _savingRiskIds = {};
+  final Set<String> _uploadingPhotoIds = {};
   bool _isLoadingChecks = true;
   bool _isSavingChecks = false;
   final ImagePicker _imagePicker = ImagePicker();
@@ -84,7 +84,7 @@ class _RoomAuditScreenState extends State<RoomAuditScreen> {
         }
         final savedPhotos =
             preferences.getStringList(_hazardPhotoPreferenceKey(hazard.id)) ??
-                [];
+            [];
         if (savedPhotos.isNotEmpty) photos[hazard.id] = savedPhotos;
       }
       if (mounted) {
@@ -136,15 +136,13 @@ class _RoomAuditScreenState extends State<RoomAuditScreen> {
   }
 
   Future<void> _editHazardNote(FallHazardCheck hazard) async {
-    final controller = TextEditingController(
-      text: _hazardNotes[hazard.id] ?? '',
-    );
+    var noteText = _hazardNotes[hazard.id] ?? '';
     final note = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text('Note for ${hazard.label}'),
-        content: TextField(
-          controller: controller,
+        content: TextFormField(
+          initialValue: noteText,
           autofocus: true,
           minLines: 3,
           maxLines: 5,
@@ -155,6 +153,7 @@ class _RoomAuditScreenState extends State<RoomAuditScreen> {
             hintText: 'Describe what you noticed or what needs attention.',
             alignLabelWithHint: true,
           ),
+          onChanged: (value) => noteText = value,
         ),
         actions: [
           TextButton(
@@ -162,13 +161,12 @@ class _RoomAuditScreenState extends State<RoomAuditScreen> {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, controller.text),
+            onPressed: () => Navigator.pop(dialogContext, noteText),
             child: const Text('Save note'),
           ),
         ],
       ),
     );
-    controller.dispose();
     if (note == null || !mounted) return;
 
     final trimmedNote = note.trim();
@@ -195,13 +193,13 @@ class _RoomAuditScreenState extends State<RoomAuditScreen> {
   }
 
   Future<void> _editRoomDetails() async {
-    final controller = TextEditingController(text: _roomDetails ?? '');
+    var detailsText = _roomDetails ?? '';
     final details = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Room details'),
-        content: TextField(
-          controller: controller,
+        content: TextFormField(
+          initialValue: detailsText,
           autofocus: true,
           minLines: 3,
           maxLines: 6,
@@ -209,9 +207,11 @@ class _RoomAuditScreenState extends State<RoomAuditScreen> {
           textCapitalization: TextCapitalization.sentences,
           decoration: const InputDecoration(
             labelText: 'Details',
-            hintText: 'Add access notes or anything to remember about this room.',
+            hintText:
+                'Add access notes or anything to remember about this room.',
             alignLabelWithHint: true,
           ),
+          onChanged: (value) => detailsText = value,
         ),
         actions: [
           TextButton(
@@ -219,13 +219,12 @@ class _RoomAuditScreenState extends State<RoomAuditScreen> {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, controller.text),
+            onPressed: () => Navigator.pop(dialogContext, detailsText),
             child: const Text('Save details'),
           ),
         ],
       ),
     );
-    controller.dispose();
     if (details == null || !mounted) return;
 
     final trimmedDetails = details.trim();
@@ -248,10 +247,7 @@ class _RoomAuditScreenState extends State<RoomAuditScreen> {
     }
   }
 
-  Future<void> _setHazardRisk(
-    String id,
-    HazardRiskLevel? riskLevel,
-  ) async {
+  Future<void> _setHazardRisk(String id, HazardRiskLevel? riskLevel) async {
     if (_savingRiskIds.contains(id)) return;
 
     final previousRisk = _hazardRiskLevels[id];
@@ -401,19 +397,20 @@ class _RoomAuditScreenState extends State<RoomAuditScreen> {
 
   void _showStorageError(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
   Widget build(BuildContext context) {
-    final completedTasks =
-        widget.tasks.where((task) => task.isComplete).toList();
+    final completedTasks = widget.tasks
+        .where((task) => task.isComplete)
+        .toList();
     final openTasks = widget.tasks.where((task) => !task.isComplete).toList();
     final hazards = FallHazardChecks.forRoom(widget.room);
-    final checkedCount =
-        hazards.where((hazard) => _checkedHazards.contains(hazard.id)).length;
+    final checkedCount = hazards
+        .where((hazard) => _checkedHazards.contains(hazard.id))
+        .length;
     final progress = widget.tasks.isEmpty
         ? 0.0
         : completedTasks.length / widget.tasks.length;
@@ -426,23 +423,17 @@ class _RoomAuditScreenState extends State<RoomAuditScreen> {
           children: [
             Text(
               'Room audit',
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    color: AppTheme.ink,
-                    fontWeight: FontWeight.w800,
-                  ),
+              style: Theme.of(context).textTheme.headlineSmall
+                  ?.copyWith(color: AppTheme.ink, fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 6),
             Text(
               'Review tasks and progress for ${widget.room}.',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppTheme.muted,
-                  ),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: AppTheme.muted),
             ),
             const SizedBox(height: 14),
-            _RoomDetailsCard(
-              details: _roomDetails,
-              onEdit: _editRoomDetails,
-            ),
+            _RoomDetailsCard(details: _roomDetails, onEdit: _editRoomDetails),
             const SizedBox(height: 20),
             _RoomProgressCard(
               room: widget.room,
@@ -459,18 +450,15 @@ class _RoomAuditScreenState extends State<RoomAuditScreen> {
             const SizedBox(height: 6),
             Text(
               'Mark items after checking them. Leave concerns unchecked for follow-up.',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppTheme.muted,
-                    height: 1.4,
-                  ),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: AppTheme.muted, height: 1.4),
             ),
             if (!HazardPhotoStorage.isSupported) ...[
               const SizedBox(height: 4),
               Text(
                 'Photo attachments are available in the Android app.',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: AppTheme.muted,
-                    ),
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: AppTheme.muted),
               ),
             ],
             const SizedBox(height: 10),
@@ -496,8 +484,7 @@ class _RoomAuditScreenState extends State<RoomAuditScreen> {
                   isSavingRisk: _savingRiskIds.contains(hazard.id),
                   onEditNote: () => _editHazardNote(hazard),
                   onAddPhoto: () => _addHazardPhoto(hazard),
-                  onRemovePhoto: (path) =>
-                      _removeHazardPhoto(hazard.id, path),
+                  onRemovePhoto: (path) => _removeHazardPhoto(hazard.id, path),
                   onRiskChanged: (riskLevel) =>
                       _setHazardRisk(hazard.id, riskLevel),
                   onChanged: (value) =>
@@ -507,9 +494,8 @@ class _RoomAuditScreenState extends State<RoomAuditScreen> {
             const SizedBox(height: 4),
             Text(
               'This checklist is a starting point, not a full safety assessment.',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppTheme.muted,
-                  ),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: AppTheme.muted),
             ),
             const SizedBox(height: 24),
             if (openTasks.isNotEmpty) ...[
@@ -567,10 +553,7 @@ class _RoomAuditScreenState extends State<RoomAuditScreen> {
 }
 
 class _RoomDetailsCard extends StatelessWidget {
-  const _RoomDetailsCard({
-    required this.details,
-    required this.onEdit,
-  });
+  const _RoomDetailsCard({required this.details, required this.onEdit});
 
   final String? details;
   final VoidCallback onEdit;
@@ -595,9 +578,9 @@ class _RoomDetailsCard extends StatelessWidget {
                 child: Text(
                   'Room details',
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        color: AppTheme.ink,
-                        fontWeight: FontWeight.w800,
-                      ),
+                    color: AppTheme.ink,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
               TextButton.icon(
@@ -676,263 +659,260 @@ class _HazardCheckTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppTheme.line),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          CheckboxListTile(
-            value: isChecked,
-            onChanged: enabled ? onChanged : null,
-            controlAffinity: ListTileControlAffinity.leading,
-            activeColor: AppTheme.orange,
-            title: Text(
-              label,
-              style: const TextStyle(
-                color: AppTheme.ink,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-            ),
-          ),
-          ExpansionTile(
-            leading: const Icon(
-              Icons.lightbulb_outline_rounded,
-              color: AppTheme.orange,
-            ),
-            title: const Text('Practical solutions'),
-            tilePadding: const EdgeInsets.symmetric(horizontal: 16),
-            childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            children: [
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  solution,
-                  style: const TextStyle(
-                    color: AppTheme.ink,
-                    height: 1.45,
-                  ),
+      child: Material(
+        color: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            CheckboxListTile(
+              value: isChecked,
+              onChanged: enabled ? onChanged : null,
+              controlAffinity: ListTileControlAffinity.leading,
+              activeColor: AppTheme.orange,
+              title: Text(
+                label,
+                style: const TextStyle(
+                  color: AppTheme.ink,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+            ),
+            ExpansionTile(
+              leading: const Icon(
+                Icons.lightbulb_outline_rounded,
+                color: AppTheme.orange,
+              ),
+              title: const Text('Practical solutions'),
+              tilePadding: const EdgeInsets.symmetric(horizontal: 16),
+              childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               children: [
-                Text(
-                  'Risk level: ${riskLevel?.label ?? 'Not rated'}',
-                  style: const TextStyle(
-                    color: AppTheme.muted,
-                    fontWeight: FontWeight.w600,
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    solution,
+                    style: const TextStyle(color: AppTheme.ink, height: 1.45),
                   ),
-                ),
-                const SizedBox(height: 4),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
-                  children: HazardRiskLevel.values.map((level) {
-                    final color = _riskColor(level);
-                    return ChoiceChip(
-                      key: ValueKey('risk-$hazardId-${level.name}'),
-                      label: Text(level.label),
-                      selected: riskLevel == level,
-                      onSelected: isSavingRisk
-                          ? null
-                          : (selected) => onRiskChanged(
-                                selected ? level : null,
-                              ),
-                      selectedColor: color.withValues(alpha: 0.16),
-                      side: BorderSide(
-                        color: riskLevel == level ? color : AppTheme.line,
-                      ),
-                      showCheckmark: false,
-                    );
-                  }).toList(),
                 ),
               ],
             ),
-          ),
-          if (photoPaths.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: photoPaths
-                    .map(
-                      (path) => _HazardPhotoThumbnail(
-                        key: ValueKey(path),
-                        photoPath: path,
-                        onRemove: () => onRemovePhoto(path),
-                      ),
-                    )
-                    .toList(),
-              ),
-            ),
-          if (note != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-              child: Text(
-                'Note: $note',
-                style: const TextStyle(
-                  color: AppTheme.muted,
-                  height: 1.4,
-                ),
-              ),
-            ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Wrap(
-              alignment: WrapAlignment.end,
-              children: [
-                TextButton.icon(
-                  onPressed: enabled ? onEditNote : null,
-                  icon: Icon(
-                    note == null
-                        ? Icons.note_add_outlined
-                        : Icons.edit_note_rounded,
-                  ),
-                  label: Text(note == null ? 'Add note' : 'Edit note'),
-                ),
-                if (photosSupported)
-                  TextButton.icon(
-                    onPressed:
-                        enabled && !isUploadingPhoto ? onAddPhoto : null,
-                    icon: isUploadingPhoto
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.add_a_photo_outlined),
-                    label: Text(
-                      isUploadingPhoto ? 'Adding photo...' : 'Add photo',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Risk level: ${riskLevel?.label ?? 'Not rated'}',
+                    style: const TextStyle(
+                      color: AppTheme.muted,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-              ],
+                  const SizedBox(height: 4),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: HazardRiskLevel.values.map((level) {
+                      final color = _riskColor(level);
+                      return ChoiceChip(
+                        key: ValueKey('risk-$hazardId-${level.name}'),
+                        label: Text(level.label),
+                        selected: riskLevel == level,
+                        onSelected: isSavingRisk
+                            ? null
+                            : (selected) =>
+                                  onRiskChanged(selected ? level : null),
+                        selectedColor: color.withValues(alpha: 0.16),
+                        side: BorderSide(
+                          color: riskLevel == level ? color : AppTheme.line,
+                        ),
+                        showCheckmark: false,
+                      );
+                    }).toList(),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+            if (photoPaths.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: photoPaths
+                      .map(
+                        (path) => _HazardPhotoThumbnail(
+                          key: ValueKey(path),
+                          photoPath: path,
+                          onRemove: () => onRemovePhoto(path),
+                        ),
+                      )
+                      .toList(),
+                ),
+              ),
+            if (note != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+                child: Text(
+                  'Note: $note',
+                  style: const TextStyle(color: AppTheme.muted, height: 1.4),
+                ),
+              ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Wrap(
+                alignment: WrapAlignment.end,
+                children: [
+                  TextButton.icon(
+                    onPressed: enabled ? onEditNote : null,
+                    icon: Icon(
+                      note == null
+                          ? Icons.note_add_outlined
+                          : Icons.edit_note_rounded,
+                    ),
+                    label: Text(note == null ? 'Add note' : 'Edit note'),
+                  ),
+                  if (photosSupported)
+                    TextButton.icon(
+                      onPressed: enabled && !isUploadingPhoto
+                          ? onAddPhoto
+                          : null,
+                      icon: isUploadingPhoto
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.add_a_photo_outlined),
+                      label: Text(
+                        isUploadingPhoto ? 'Adding photo...' : 'Add photo',
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
   Color _riskColor(HazardRiskLevel level) => switch (level) {
-        HazardRiskLevel.low => Colors.green.shade700,
-        HazardRiskLevel.medium => Colors.orange.shade800,
-        HazardRiskLevel.high => Colors.red.shade700,
-      };
+    HazardRiskLevel.low => Colors.green.shade700,
+    HazardRiskLevel.medium => Colors.orange.shade800,
+    HazardRiskLevel.high => Colors.red.shade700,
+  };
 }
 
 class _HazardPhotoThumbnail extends StatefulWidget {
-      const _HazardPhotoThumbnail({
-        super.key,
-        required this.photoPath,
-        required this.onRemove,
-      });
+  const _HazardPhotoThumbnail({
+    super.key,
+    required this.photoPath,
+    required this.onRemove,
+  });
 
-      final String photoPath;
-      final VoidCallback onRemove;
+  final String photoPath;
+  final VoidCallback onRemove;
 
-      @override
-      State<_HazardPhotoThumbnail> createState() => _HazardPhotoThumbnailState();
+  @override
+  State<_HazardPhotoThumbnail> createState() => _HazardPhotoThumbnailState();
 }
 
 class _HazardPhotoThumbnailState extends State<_HazardPhotoThumbnail> {
-      late Future<Uint8List> _photoBytes;
+  late Future<Uint8List> _photoBytes;
 
-      @override
-      void initState() {
-        super.initState();
-        _photoBytes = HazardPhotoStorage.read(widget.photoPath);
-      }
+  @override
+  void initState() {
+    super.initState();
+    _photoBytes = HazardPhotoStorage.read(widget.photoPath);
+  }
 
-      @override
-      void didUpdateWidget(covariant _HazardPhotoThumbnail oldWidget) {
-        super.didUpdateWidget(oldWidget);
-        if (oldWidget.photoPath != widget.photoPath) {
-          _photoBytes = HazardPhotoStorage.read(widget.photoPath);
-        }
-      }
+  @override
+  void didUpdateWidget(covariant _HazardPhotoThumbnail oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.photoPath != widget.photoPath) {
+      _photoBytes = HazardPhotoStorage.read(widget.photoPath);
+    }
+  }
 
-      @override
-      Widget build(BuildContext context) {
-        return FutureBuilder<Uint8List>(
-          future: _photoBytes,
-          builder: (context, snapshot) {
-            final bytes = snapshot.data;
-            return SizedBox(
-              width: 96,
-              height: 96,
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: Semantics(
-                      button: bytes != null,
-                      label: bytes == null
-                          ? 'Hazard photo preview'
-                          : 'Open hazard photo',
-                      child: GestureDetector(
-                        onTap: bytes == null
-                            ? null
-                            : () => showDialog<void>(
-                                  context: context,
-                                  builder: (dialogContext) => Dialog(
-                                    child: InteractiveViewer(
-                                      child: Image.memory(bytes),
-                                    ),
-                                  ),
-                                ),
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: AppTheme.background,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: AppTheme.line),
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<Uint8List>(
+      future: _photoBytes,
+      builder: (context, snapshot) {
+        final bytes = snapshot.data;
+        return SizedBox(
+          width: 96,
+          height: 96,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: Semantics(
+                  button: bytes != null,
+                  label: bytes == null
+                      ? 'Hazard photo preview'
+                      : 'Open hazard photo',
+                  child: GestureDetector(
+                    onTap: bytes == null
+                        ? null
+                        : () => showDialog<void>(
+                            context: context,
+                            builder: (dialogContext) => Dialog(
+                              child: InteractiveViewer(
+                                child: Image.memory(bytes),
+                              ),
+                            ),
                           ),
-                          clipBehavior: Clip.antiAlias,
-                          child: snapshot.hasError
-                              ? const Center(
-                                  child: Text(
-                                    'Photo unavailable',
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(
-                                      color: AppTheme.muted,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                )
-                              : bytes == null
-                                  ? const Center(
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                      ),
-                                    )
-                                  : Image.memory(bytes, fit: BoxFit.cover),
-                        ),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: AppTheme.background,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AppTheme.line),
                       ),
+                      clipBehavior: Clip.antiAlias,
+                      child: snapshot.hasError
+                          ? const Center(
+                              child: Text(
+                                'Photo unavailable',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: AppTheme.muted,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            )
+                          : bytes == null
+                          ? const Center(
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Image.memory(bytes, fit: BoxFit.cover),
                     ),
                   ),
-                  Positioned(
-                    top: 0,
-                    right: 0,
-                    child: IconButton(
-                      tooltip: 'Remove hazard photo',
-                      visualDensity: VisualDensity.compact,
-                      style: IconButton.styleFrom(
-                        backgroundColor: Colors.white.withValues(alpha: 0.9),
-                      ),
-                      onPressed: widget.onRemove,
-                      icon: const Icon(Icons.close_rounded, size: 18),
-                    ),
-                  ),
-                ],
+                ),
               ),
-            );
-          },
+              Positioned(
+                top: 0,
+                right: 0,
+                child: IconButton(
+                  tooltip: 'Remove hazard photo',
+                  visualDensity: VisualDensity.compact,
+                  style: IconButton.styleFrom(
+                    backgroundColor: Colors.white.withValues(alpha: 0.9),
+                  ),
+                  onPressed: widget.onRemove,
+                  icon: const Icon(Icons.close_rounded, size: 18),
+                ),
+              ),
+            ],
+          ),
         );
-      }
+      },
+    );
+  }
 }
 
 class _RoomProgressCard extends StatelessWidget {
@@ -955,8 +935,8 @@ class _RoomProgressCard extends StatelessWidget {
     final status = taskCount == 0
         ? 'No tasks yet'
         : openCount == 0
-            ? 'All caught up'
-            : '$openCount ${openCount == 1 ? 'task needs' : 'tasks need'} attention';
+        ? 'All caught up'
+        : '$openCount ${openCount == 1 ? 'task needs' : 'tasks need'} attention';
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -979,18 +959,17 @@ class _RoomProgressCard extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             status,
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w800,
-                ),
+            style: Theme.of(context).textTheme.titleLarge
+                ?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 16),
           ClipRRect(
             borderRadius: BorderRadius.circular(8),
             child: LinearProgressIndicator(
               value: progress,
-              semanticsLabel: '$room task completion',
-              semanticsValue: '$completedCount of $taskCount tasks complete',
+              semanticsLabel:
+                  '$room task completion: $completedCount of $taskCount tasks complete',
+              semanticsValue: '${(progress * 100).round()}',
               minHeight: 8,
               color: Colors.white,
               backgroundColor: Colors.white.withValues(alpha: 0.25),
@@ -1020,18 +999,14 @@ class _SectionHeading extends StatelessWidget {
         Expanded(
           child: Text(
             title,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: AppTheme.ink,
-                  fontWeight: FontWeight.w800,
-                ),
+            style: Theme.of(context).textTheme.titleMedium
+                ?.copyWith(color: AppTheme.ink, fontWeight: FontWeight.w800),
           ),
         ),
         Text(
-          '$count',
-          style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                color: AppTheme.orange,
-                fontWeight: FontWeight.w800,
-              ),
+          count.toString(),
+          style: Theme.of(context).textTheme.titleSmall
+              ?.copyWith(color: AppTheme.orange, fontWeight: FontWeight.w800),
         ),
       ],
     );
@@ -1053,19 +1028,31 @@ class _RoomTaskTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppTheme.line),
       ),
-      child: ListTile(
-        leading: Icon(
-          isComplete
-              ? Icons.check_circle_rounded
-              : Icons.radio_button_unchecked_rounded,
-          color: isComplete ? AppTheme.orange : AppTheme.muted,
-        ),
-        title: Text(
-          task.title,
-          style: TextStyle(
-            color: isComplete ? AppTheme.muted : AppTheme.ink,
-            decoration: isComplete ? TextDecoration.lineThrough : null,
-            fontWeight: FontWeight.w600,
+      child: Material(
+        color: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        clipBehavior: Clip.antiAlias,
+        child: Material(
+          color: Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: ListTile(
+            leading: Icon(
+              isComplete
+                  ? Icons.check_circle_rounded
+                  : Icons.radio_button_unchecked_rounded,
+              color: isComplete ? AppTheme.orange : AppTheme.muted,
+            ),
+            title: Text(
+              task.title,
+              style: TextStyle(
+                color: isComplete ? AppTheme.muted : AppTheme.ink,
+                decoration: isComplete ? TextDecoration.lineThrough : null,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ),
         ),
       ),

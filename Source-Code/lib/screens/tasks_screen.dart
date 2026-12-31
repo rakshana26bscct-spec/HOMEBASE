@@ -50,7 +50,8 @@ class _TasksScreenState extends State<TasksScreen> {
                     children: [
                       Text(
                         'Fix list',
-                        style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                        style: Theme.of(context).textTheme.headlineSmall
+                            ?.copyWith(
                               color: AppTheme.ink,
                               fontWeight: FontWeight.w800,
                             ),
@@ -135,9 +136,9 @@ class _TasksScreenState extends State<TasksScreen> {
                     ? 'Nothing completed yet'
                     : "You're all caught up",
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: AppTheme.ink,
-                    ),
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.ink,
+                ),
               ),
               const SizedBox(height: 6),
               const Text(
@@ -154,7 +155,7 @@ class _TasksScreenState extends State<TasksScreen> {
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(22, 8, 22, 24),
       itemCount: visibleTasks.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 10),
+      separatorBuilder: (_, _) => const SizedBox(height: 10),
       itemBuilder: (context, index) {
         final task = visibleTasks[index];
         return _TaskTile(
@@ -166,7 +167,7 @@ class _TasksScreenState extends State<TasksScreen> {
   }
 
   Future<void> _showAddTaskDialog() async {
-    final titleController = TextEditingController();
+    var titleInput = '';
     var category = HomeRoom.generalCategory;
     final result = await showDialog<(String, String)>(
       context: context,
@@ -178,14 +179,15 @@ class _TasksScreenState extends State<TasksScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               TextField(
-                controller: titleController,
                 autofocus: true,
                 textCapitalization: TextCapitalization.sentences,
                 decoration: const InputDecoration(
                   labelText: 'What needs doing?',
                   hintText: 'e.g. Take out the recycling',
                 ),
+                onChanged: (value) => titleInput = value,
                 onSubmitted: (value) {
+                  titleInput = value;
                   final title = value.trim();
                   if (title.isNotEmpty) {
                     Navigator.of(context).pop((title, category));
@@ -194,18 +196,21 @@ class _TasksScreenState extends State<TasksScreen> {
               ),
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
-                value: category,
+                initialValue: category,
                 decoration: const InputDecoration(labelText: 'Room'),
-                items: [
-                  HomeRoom.generalCategory,
-                  ...HomeRoom.defaultNames,
-                  ...widget.customRooms,
-                ]
-                    .map((space) => DropdownMenuItem(
-                          value: space,
-                          child: Text(space),
-                        ))
-                    .toList(),
+                items:
+                    [
+                          HomeRoom.generalCategory,
+                          ...HomeRoom.defaultNames,
+                          ...widget.customRooms,
+                        ]
+                        .map(
+                          (space) => DropdownMenuItem(
+                            value: space,
+                            child: Text(space),
+                          ),
+                        )
+                        .toList(),
                 onChanged: (value) {
                   if (value != null) {
                     setDialogState(() => category = value);
@@ -221,7 +226,7 @@ class _TasksScreenState extends State<TasksScreen> {
             ),
             FilledButton(
               onPressed: () {
-                final title = titleController.text.trim();
+                final title = titleInput.trim();
                 if (title.isNotEmpty) {
                   Navigator.of(context).pop((title, category));
                 }
@@ -232,7 +237,6 @@ class _TasksScreenState extends State<TasksScreen> {
         ),
       ),
     );
-    titleController.dispose();
     if (result != null && mounted) {
       widget.onAddTask(result.$1, result.$2);
     }
@@ -253,21 +257,28 @@ class _TaskTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: AppTheme.line),
       ),
-      child: CheckboxListTile(
-        value: task.isComplete,
-        onChanged: (_) => onChanged(),
-        controlAffinity: ListTileControlAffinity.leading,
-        activeColor: AppTheme.orange,
-        title: Text(
-          task.title,
-          style: TextStyle(
-            color: task.isComplete ? AppTheme.muted : AppTheme.ink,
-            fontWeight: FontWeight.w700,
-            decoration: task.isComplete ? TextDecoration.lineThrough : null,
+      child: Material(
+        color: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        clipBehavior: Clip.antiAlias,
+        child: CheckboxListTile(
+          value: task.isComplete,
+          onChanged: (_) => onChanged(),
+          controlAffinity: ListTileControlAffinity.leading,
+          activeColor: AppTheme.orange,
+          title: Text(
+            task.title,
+            style: TextStyle(
+              color: task.isComplete ? AppTheme.muted : AppTheme.ink,
+              fontWeight: FontWeight.w700,
+              decoration: task.isComplete ? TextDecoration.lineThrough : null,
+            ),
+          ),
+          subtitle: Text(task.category),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
           ),
         ),
-        subtitle: Text(task.category),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       ),
     );
   }
