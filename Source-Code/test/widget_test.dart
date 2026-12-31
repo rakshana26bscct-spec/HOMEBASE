@@ -109,6 +109,22 @@ void main() {
           .getStringList('homebase.fall_checks.Bedroom'),
       contains('clear_path'),
     );
+    const rugNote = 'The rug edge curls near the bed.';
+    final addRugNoteButton = find.descendant(
+      of: find.byKey(const ValueKey('fall-hazard-secure_rugs')),
+      matching: find.text('Add note'),
+    );
+    await tester.ensureVisible(addRugNoteButton);
+    await tester.tap(addRugNoteButton);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), rugNote);
+    await tester.tap(find.text('Save note'));
+    await tester.pumpAndSettle();
+    expect(
+      (await SharedPreferences.getInstance())
+          .getString('homebase.fall_notes.Bedroom.secure_rugs'),
+      rugNote,
+    );
     await tester.pageBack();
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Bedroom'));
@@ -121,6 +137,8 @@ void main() {
           ),
       isTrue,
     );
+    await tester.ensureVisible(find.text('Note: $rugNote'));
+    expect(find.text('Note: $rugNote'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
 

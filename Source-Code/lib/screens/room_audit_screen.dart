@@ -23,11 +23,15 @@ class RoomAuditScreen extends StatefulWidget {
 
 class _RoomAuditScreenState extends State<RoomAuditScreen> {
   Set<String> _checkedHazards = {};
+  Map<String, String> _hazardNotes = {};
   bool _isLoadingChecks = true;
   bool _isSavingChecks = false;
 
   String get _checklistPreferenceKey =>
       'homebase.fall_checks.${Uri.encodeComponent(widget.room)}';
+
+  String _hazardNotePreferenceKey(String id) =>
+      'homebase.fall_notes.${Uri.encodeComponent(widget.room)}.$id';
 
   @override
   void initState() {
@@ -40,9 +44,21 @@ class _RoomAuditScreenState extends State<RoomAuditScreen> {
       final preferences = await SharedPreferences.getInstance();
       final savedChecks =
           preferences.getStringList(_checklistPreferenceKey) ?? [];
-      if (mounted) setState(() => _checkedHazards = savedChecks.toSet());
+      final notes = <String, String>{};
+      for (final hazard in FallHazardChecks.forRoom(widget.room)) {
+        final note = preferences.getString(_hazardNotePreferenceKey(hazard.id));
+        if (note != null && note.trim().isNotEmpty) {
+          notes[hazard.id] = note;
+        }
+      }
+      if (mounted) {
+        setState(() {
+          _checkedHazards = savedChecks.toSet();
+          _hazardNotes = notes;
+        });
+      }
     } on Object catch (error) {
-      _showStorageError('Could not load this room checklist: $error');
+      _showStorageError('Could not load this room audit: $error');
     } finally {
       if (mounted) setState(() => _isLoadingChecks = false);
     }
@@ -77,6 +93,65 @@ class _RoomAuditScreenState extends State<RoomAuditScreen> {
       }
     } finally {
       if (mounted) setState(() => _isSavingChecks = false);
+    }
+  }
+
+  Future<void> _editHazardNote(FallHazardCheck hazard) async {
+    final controller = TextEditingController(
+      text: _hazardNotes[hazard.id] ?? '',
+    );
+    final note = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('Note for ${hazard.label}'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          minLines: 3,
+          maxLines: 5,
+          maxLength: 500,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: const InputDecoration(
+            labelText: 'Hazard note',
+            hintText: 'Describe what you noticed or what needs attention.',
+            alignLabelWithHint: true,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, controller.text),
+            child: const Text('Save note'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (note == null || !mounted) return;
+
+    final trimmedNote = note.trim();
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      final saved = trimmedNote.isEmpty
+          ? await preferences.remove(_hazardNotePreferenceKey(hazard.id))
+          : await preferences.setString(
+              _hazardNotePreferenceKey(hazard.id),
+              trimmedNote,
+            );
+      if (!saved) throw StateError('The device did not save this note.');
+      if (!mounted) return;
+      setState(() {
+        if (trimmedNote.isEmpty) {
+          _hazardNotes.remove(hazard.id);
+        } else {
+          _hazardNotes[hazard.id] = trimmedNote;
+        }
+      });
+    } on Object catch (error) {
+      _showStorageError('Could not save this note: $error');
     }
   }
 
@@ -149,9 +224,12 @@ class _RoomAuditScreenState extends State<RoomAuditScreen> {
             else
               ...hazards.map(
                 (hazard) => _HazardCheckTile(
+                  key: ValueKey('fall-hazard-${hazard.id}'),
                   label: hazard.label,
                   isChecked: _checkedHazards.contains(hazard.id),
+                  note: _hazardNotes[hazard.id],
                   enabled: !_isSavingChecks,
+                  onEditNote: () => _editHazardNote(hazard),
                   onChanged: (value) =>
                       _toggleHazard(hazard.id, value ?? false),
                 ),
@@ -220,15 +298,20 @@ class _RoomAuditScreenState extends State<RoomAuditScreen> {
 
 class _HazardCheckTile extends StatelessWidget {
   const _HazardCheckTile({
+    super.key,
     required this.label,
     required this.isChecked,
+    required this.note,
     required this.enabled,
+    required this.onEditNote,
     required this.onChanged,
   });
 
   final String label;
   final bool isChecked;
+  final String? note;
   final bool enabled;
+  final VoidCallback onEditNote;
   final ValueChanged<bool?> onChanged;
 
   @override
@@ -240,19 +323,46 @@ class _HazardCheckTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppTheme.line),
       ),
-      child: CheckboxListTile(
-        value: isChecked,
-        onChanged: enabled ? onChanged : null,
-        controlAffinity: ListTileControlAffinity.leading,
-        activeColor: AppTheme.orange,
-        title: Text(
-          label,
-          style: const TextStyle(
-            color: AppTheme.ink,
-            fontWeight: FontWeight.w500,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          CheckboxListTile(
+            value: isChecked,
+            onChanged: enabled ? onChanged : null,
+            controlAffinity: ListTileControlAffinity.leading,
+            activeColor: AppTheme.orange,
+            title: Text(
+              label,
+              style: const TextStyle(
+                color: AppTheme.ink,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           ),
-        ),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          if (note != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+              child: Text(
+                'Note: $note',
+                style: const TextStyle(
+                  color: AppTheme.muted,
+                  height: 1.4,
+                ),
+              ),
+            ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: enabled ? onEditNote : null,
+              icon: Icon(
+                note == null ? Icons.note_add_outlined : Icons.edit_note_rounded,
+              ),
+              label: Text(note == null ? 'Add note' : 'Edit note'),
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -27,3 +27,7 @@ crear[BACKSPACE]te_a_seperate_audit_page_for_each_room.
 [UP][UP][UP][LEFT][BACKSPACE]10
 [UP][UP][UP]
 add_checklists_for_identifying_common_fall_hazards_in_every_room.
+[UP][UP][UP]
+[UP][UP][UP][LEFT][BACKSPACE]11[BACKSPACE][BACKSPACE]1
+[UP][UP][UP]
+allow_users_to_add_notes_about_identified_hazards.
