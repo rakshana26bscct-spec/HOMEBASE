@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:homebase/app.dart';
 import 'package:homebase/models/fall_hazard_check.dart';
 import 'package:homebase/models/home_room.dart';
+import 'package:homebase/screens/reports_screen.dart';
 import 'package:homebase/theme/app_theme.dart';
 
 void main() {
@@ -48,6 +49,56 @@ void main() {
         (check) => check.solution.trim().isNotEmpty,
       ),
       isTrue,
+    );
+  });
+
+  testWidgets('Reports distinguish completed and pending room audits',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'homebase.fall_checks.Bedroom': FallHazardChecks.forRoom(
+        HomeRoom.bedroom,
+      ).map((check) => check.id).toList(),
+      'homebase.fall_checks.Bathroom': ['clear_path'],
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ReportsScreen(
+          tasks: const [],
+          rooms: HomeRoom.defaultNames,
+          refreshToken: 0,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('completed-audit-count')),
+        matching: find.text('1'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('pending-audit-count')),
+        matching: find.text('4'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('audit-status-Bedroom')),
+        matching: find.text('Completed'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('audit-status-Bathroom')),
+        matching: find.text('Pending'),
+      ),
+      findsOneWidget,
     );
   });
 

@@ -223,6 +223,7 @@ class _RoomAuditResult {
   final Map<HazardRiskLevel, int> riskCounts;
 
   int get followUpCount => totalCount - reviewedCount;
+  bool get isComplete => totalCount > 0 && reviewedCount == totalCount;
 }
 
 class _AuditReport extends StatelessWidget {
@@ -275,6 +276,9 @@ class _AuditReport extends StatelessWidget {
       (total, result) => total + result.reviewedCount,
     );
     final followUpCount = totalCount - reviewedCount;
+    final completedAuditCount =
+        results.where((result) => result.isComplete).length;
+    final pendingAuditCount = results.length - completedAuditCount;
     final progress = totalCount == 0 ? 0.0 : reviewedCount / totalCount;
     final riskCounts = {
       for (final level in HazardRiskLevel.values)
@@ -289,6 +293,28 @@ class _AuditReport extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        Row(
+          children: [
+            Expanded(
+              child: _ReportMetric(
+                key: const ValueKey('completed-audit-count'),
+                label: 'Completed audits',
+                value: '$completedAuditCount',
+                icon: Icons.task_alt_rounded,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _ReportMetric(
+                key: const ValueKey('pending-audit-count'),
+                label: 'Pending audits',
+                value: '$pendingAuditCount',
+                icon: Icons.pending_outlined,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
         Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
@@ -318,7 +344,9 @@ class _AuditReport extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                '$followUpCount ${followUpCount == 1 ? 'item needs' : 'items need'} follow-up across ${results.length} rooms.',
+                '$followUpCount '
+                '${followUpCount == 1 ? 'item needs' : 'items need'} follow-up '
+                'across ${results.length} rooms.',
                 style: const TextStyle(color: AppTheme.muted),
               ),
               const SizedBox(height: 12),
@@ -404,20 +432,30 @@ class _RoomAuditCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text(
-                  result.room,
-                  style: const TextStyle(
-                    color: AppTheme.ink,
-                    fontWeight: FontWeight.w700,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      result.room,
+                      style: const TextStyle(
+                        color: AppTheme.ink,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${result.reviewedCount}/${result.totalCount} checked',
+                      style: const TextStyle(
+                        color: AppTheme.muted,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              Text(
-                '${result.reviewedCount}/${result.totalCount} checked',
-                style: const TextStyle(
-                  color: AppTheme.ink,
-                  fontWeight: FontWeight.w700,
-                ),
+              _AuditStatusBadge(
+                key: ValueKey('audit-status-${result.room}'),
+                isComplete: result.isComplete,
               ),
             ],
           ),
@@ -433,10 +471,39 @@ class _RoomAuditCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            '${result.followUpCount} ${result.followUpCount == 1 ? 'item' : 'items'} need follow-up',
+            '${result.followUpCount} '
+            '${result.followUpCount == 1 ? 'item' : 'items'} need follow-up',
             style: const TextStyle(color: AppTheme.muted),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _AuditStatusBadge extends StatelessWidget {
+  const _AuditStatusBadge({super.key, required this.isComplete});
+
+  final bool isComplete;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = isComplete ? Colors.green.shade700 : Colors.orange.shade800;
+    final label = isComplete ? 'Completed' : 'Pending';
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: color,
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
   }
@@ -547,6 +614,7 @@ class _CompletionReport extends StatelessWidget {
 
 class _ReportMetric extends StatelessWidget {
   const _ReportMetric({
+    super.key,
     required this.label,
     required this.value,
     required this.icon,
