@@ -1,5 +1,15 @@
 import 'home_room.dart';
 
+enum HazardRiskLevel {
+  low('Low'),
+  medium('Medium'),
+  high('High');
+
+  const HazardRiskLevel(this.label);
+
+  final String label;
+}
+
 class FallHazardCheck {
   const FallHazardCheck(this.id, this.label);
 

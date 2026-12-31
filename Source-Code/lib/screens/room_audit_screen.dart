@@ -24,6 +24,8 @@ class RoomAuditScreen extends StatefulWidget {
 class _RoomAuditScreenState extends State<RoomAuditScreen> {
   Set<String> _checkedHazards = {};
   Map<String, String> _hazardNotes = {};
+  Map<String, HazardRiskLevel> _hazardRiskLevels = {};
+  Set<String> _savingRiskIds = {};
   bool _isLoadingChecks = true;
   bool _isSavingChecks = false;
 
@@ -32,6 +34,9 @@ class _RoomAuditScreenState extends State<RoomAuditScreen> {
 
   String _hazardNotePreferenceKey(String id) =>
       'homebase.fall_notes.${Uri.encodeComponent(widget.room)}.$id';
+
+  String _hazardRiskPreferenceKey(String id) =>
+      'homebase.fall_risk.${Uri.encodeComponent(widget.room)}.$id';
 
   @override
   void initState() {
@@ -45,16 +50,27 @@ class _RoomAuditScreenState extends State<RoomAuditScreen> {
       final savedChecks =
           preferences.getStringList(_checklistPreferenceKey) ?? [];
       final notes = <String, String>{};
+      final riskLevels = <String, HazardRiskLevel>{};
       for (final hazard in FallHazardChecks.forRoom(widget.room)) {
         final note = preferences.getString(_hazardNotePreferenceKey(hazard.id));
         if (note != null && note.trim().isNotEmpty) {
           notes[hazard.id] = note;
+        }
+        final savedRisk = preferences.getString(
+          _hazardRiskPreferenceKey(hazard.id),
+        );
+        for (final level in HazardRiskLevel.values) {
+          if (level.name == savedRisk) {
+            riskLevels[hazard.id] = level;
+            break;
+          }
         }
       }
       if (mounted) {
         setState(() {
           _checkedHazards = savedChecks.toSet();
           _hazardNotes = notes;
+          _hazardRiskLevels = riskLevels;
         });
       }
     } on Object catch (error) {
@@ -155,6 +171,47 @@ class _RoomAuditScreenState extends State<RoomAuditScreen> {
     }
   }
 
+  Future<void> _setHazardRisk(
+    String id,
+    HazardRiskLevel? riskLevel,
+  ) async {
+    if (_savingRiskIds.contains(id)) return;
+
+    final previousRisk = _hazardRiskLevels[id];
+    setState(() {
+      _savingRiskIds.add(id);
+      if (riskLevel == null) {
+        _hazardRiskLevels.remove(id);
+      } else {
+        _hazardRiskLevels[id] = riskLevel;
+      }
+    });
+
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      final saved = riskLevel == null
+          ? await preferences.remove(_hazardRiskPreferenceKey(id))
+          : await preferences.setString(
+              _hazardRiskPreferenceKey(id),
+              riskLevel.name,
+            );
+      if (!saved) throw StateError('The device did not save this risk level.');
+    } on Object catch (error) {
+      if (mounted) {
+        setState(() {
+          if (previousRisk == null) {
+            _hazardRiskLevels.remove(id);
+          } else {
+            _hazardRiskLevels[id] = previousRisk;
+          }
+        });
+        _showStorageError('Could not save this risk level: $error');
+      }
+    } finally {
+      if (mounted) setState(() => _savingRiskIds.remove(id));
+    }
+  }
+
   void _showStorageError(String message) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -225,11 +282,16 @@ class _RoomAuditScreenState extends State<RoomAuditScreen> {
               ...hazards.map(
                 (hazard) => _HazardCheckTile(
                   key: ValueKey('fall-hazard-${hazard.id}'),
+                  hazardId: hazard.id,
                   label: hazard.label,
                   isChecked: _checkedHazards.contains(hazard.id),
                   note: _hazardNotes[hazard.id],
+                  riskLevel: _hazardRiskLevels[hazard.id],
                   enabled: !_isSavingChecks,
+                  isSavingRisk: _savingRiskIds.contains(hazard.id),
                   onEditNote: () => _editHazardNote(hazard),
+                  onRiskChanged: (riskLevel) =>
+                      _setHazardRisk(hazard.id, riskLevel),
                   onChanged: (value) =>
                       _toggleHazard(hazard.id, value ?? false),
                 ),
@@ -299,19 +361,27 @@ class _RoomAuditScreenState extends State<RoomAuditScreen> {
 class _HazardCheckTile extends StatelessWidget {
   const _HazardCheckTile({
     super.key,
+    required this.hazardId,
     required this.label,
     required this.isChecked,
     required this.note,
+    required this.riskLevel,
     required this.enabled,
+    required this.isSavingRisk,
     required this.onEditNote,
+    required this.onRiskChanged,
     required this.onChanged,
   });
 
+  final String hazardId;
   final String label;
   final bool isChecked;
   final String? note;
+  final HazardRiskLevel? riskLevel;
   final bool enabled;
+  final bool isSavingRisk;
   final VoidCallback onEditNote;
+  final ValueChanged<HazardRiskLevel?> onRiskChanged;
   final ValueChanged<bool?> onChanged;
 
   @override
@@ -338,8 +408,47 @@ class _HazardCheckTile extends StatelessWidget {
                 fontWeight: FontWeight.w500,
               ),
             ),
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Risk level: ${riskLevel?.label ?? 'Not rated'}',
+                  style: const TextStyle(
+                    color: AppTheme.muted,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: HazardRiskLevel.values.map((level) {
+                    final color = _riskColor(level);
+                    return ChoiceChip(
+                      key: ValueKey('risk-$hazardId-${level.name}'),
+                      label: Text(level.label),
+                      selected: riskLevel == level,
+                      onSelected: isSavingRisk
+                          ? null
+                          : (selected) => onRiskChanged(
+                                selected ? level : null,
+                              ),
+                      selectedColor: color.withValues(alpha: 0.16),
+                      side: BorderSide(
+                        color: riskLevel == level ? color : AppTheme.line,
+                      ),
+                      showCheckmark: false,
+                    );
+                  }).toList(),
+                ),
+              ],
+            ),
           ),
           if (note != null)
             Padding(
@@ -357,7 +466,9 @@ class _HazardCheckTile extends StatelessWidget {
             child: TextButton.icon(
               onPressed: enabled ? onEditNote : null,
               icon: Icon(
-                note == null ? Icons.note_add_outlined : Icons.edit_note_rounded,
+                note == null
+                    ? Icons.note_add_outlined
+                    : Icons.edit_note_rounded,
               ),
               label: Text(note == null ? 'Add note' : 'Edit note'),
             ),
@@ -366,6 +477,12 @@ class _HazardCheckTile extends StatelessWidget {
       ),
     );
   }
+
+  Color _riskColor(HazardRiskLevel level) => switch (level) {
+        HazardRiskLevel.low => Colors.green.shade700,
+        HazardRiskLevel.medium => Colors.orange.shade800,
+        HazardRiskLevel.high => Colors.red.shade700,
+      };
 }
 
 class _RoomProgressCard extends StatelessWidget {

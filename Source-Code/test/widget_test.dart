@@ -110,11 +110,15 @@ void main() {
       contains('clear_path'),
     );
     const rugNote = 'The rug edge curls near the bed.';
+    await tester.scrollUntilVisible(
+      find.text('Rugs and mats are secure and lie flat.'),
+      200,
+    );
     final addRugNoteButton = find.descendant(
       of: find.byKey(const ValueKey('fall-hazard-secure_rugs')),
       matching: find.text('Add note'),
     );
-    await tester.ensureVisible(addRugNoteButton);
+    await tester.scrollUntilVisible(addRugNoteButton, 200);
     await tester.tap(addRugNoteButton);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), rugNote);
@@ -125,20 +129,32 @@ void main() {
           .getString('homebase.fall_notes.Bedroom.secure_rugs'),
       rugNote,
     );
+    final clearPathHighRisk =
+        find.byKey(const ValueKey('risk-clear_path-high'));
+    await tester.scrollUntilVisible(clearPathHighRisk, 200);
+    await tester.tap(clearPathHighRisk);
+    await tester.pumpAndSettle();
+    expect(
+      (await SharedPreferences.getInstance())
+          .getString('homebase.fall_risk.Bedroom.clear_path'),
+      'high',
+    );
     await tester.pageBack();
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Bedroom'));
     await tester.tap(find.text('Bedroom'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text(walkwaysCheck));
+    await tester.scrollUntilVisible(find.text(walkwaysCheck), 200);
     expect(
       tester.widgetList<CheckboxListTile>(find.byType(CheckboxListTile)).any(
             (tile) => tile.value == true,
           ),
       isTrue,
     );
-    await tester.ensureVisible(find.text('Note: $rugNote'));
+    await tester.scrollUntilVisible(find.text('Note: $rugNote'), 200);
     expect(find.text('Note: $rugNote'), findsOneWidget);
+    await tester.scrollUntilVisible(clearPathHighRisk, 200);
+    expect(tester.widget<ChoiceChip>(clearPathHighRisk).selected, isTrue);
     await tester.pageBack();
     await tester.pumpAndSettle();
 
