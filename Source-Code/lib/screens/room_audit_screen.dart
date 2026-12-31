@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/fall_hazard_check.dart';
 import '../models/home_task.dart';
+import '../services/hazard_audit_storage_keys.dart';
 import '../services/hazard_photo_storage.dart';
 import '../theme/app_theme.dart';
 
@@ -38,19 +39,19 @@ class _RoomAuditScreenState extends State<RoomAuditScreen> {
   String? _roomDetails;
 
   String get _checklistPreferenceKey =>
-      'homebase.fall_checks.${Uri.encodeComponent(widget.room)}';
+      HazardAuditStorageKeys.checklist(widget.room);
 
   String get _roomDetailsPreferenceKey =>
-      'homebase.room_details.${Uri.encodeComponent(widget.room)}';
+      HazardAuditStorageKeys.roomDetails(widget.room);
 
   String _hazardNotePreferenceKey(String id) =>
-      'homebase.fall_notes.${Uri.encodeComponent(widget.room)}.$id';
+      HazardAuditStorageKeys.note(widget.room, id);
 
   String _hazardRiskPreferenceKey(String id) =>
-      'homebase.fall_risk.${Uri.encodeComponent(widget.room)}.$id';
+      HazardAuditStorageKeys.risk(widget.room, id);
 
   String _hazardPhotoPreferenceKey(String id) =>
-      'homebase.hazard_photos.${Uri.encodeComponent(widget.room)}.$id';
+      HazardAuditStorageKeys.photos(widget.room, id);
 
   @override
   void initState() {

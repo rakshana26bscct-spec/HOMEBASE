@@ -24,6 +24,7 @@ class HomebaseApp extends StatefulWidget {
 
 class _HomebaseAppState extends State<HomebaseApp> {
   int _selectedIndex = 0;
+  int _hazardRefreshToken = 0;
   List<HomeTask> _tasks = HomeTask.samples;
   List<String> _customRooms = [];
   HomeRole? _selectedRole;
@@ -176,6 +177,13 @@ class _HomebaseAppState extends State<HomebaseApp> {
     }
   }
 
+  void _selectTab(int index) {
+    setState(() {
+      _selectedIndex = index;
+      _hazardRefreshToken++;
+    });
+  }
+
   void _showStorageError(String message) {
     if (!mounted) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -192,18 +200,19 @@ class _HomebaseAppState extends State<HomebaseApp> {
       DashboardScreen(
         tasks: _tasks,
         roomCount: HomeRoom.defaultNames.length + _customRooms.length,
-        onOpenTasks: () => setState(() => _selectedIndex = 2),
+        onOpenTasks: () => _selectTab(2),
         onToggleTask: _toggleTask,
       ),
       AuditScreen(
         tasks: _tasks,
         customRooms: _customRooms,
-        onReviewFixes: () => setState(() => _selectedIndex = 2),
+        onReviewFixes: () => _selectTab(2),
         onAddRoom: _addCustomRoom,
       ),
       TasksScreen(
         tasks: _tasks,
         customRooms: _customRooms,
+        hazardRefreshToken: _hazardRefreshToken,
         onToggleTask: _toggleTask,
         onAddTask: _addTask,
       ),
@@ -226,8 +235,7 @@ class _HomebaseAppState extends State<HomebaseApp> {
         body: IndexedStack(index: _selectedIndex, children: screens),
         bottomNavigationBar: NavigationBar(
           selectedIndex: _selectedIndex,
-          onDestinationSelected: (index) =>
-              setState(() => _selectedIndex = index),
+          onDestinationSelected: _selectTab,
           destinations: const [
             NavigationDestination(
               icon: Icon(Icons.home_outlined),

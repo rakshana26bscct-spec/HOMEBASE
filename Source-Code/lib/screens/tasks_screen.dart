@@ -3,18 +3,21 @@ import 'package:flutter/material.dart';
 import '../models/home_room.dart';
 import '../models/home_task.dart';
 import '../theme/app_theme.dart';
+import 'hazard_fix_list_panel.dart';
 
 class TasksScreen extends StatefulWidget {
   const TasksScreen({
     super.key,
     required this.tasks,
     required this.customRooms,
+    required this.hazardRefreshToken,
     required this.onToggleTask,
     required this.onAddTask,
   });
 
   final List<HomeTask> tasks;
   final List<String> customRooms;
+  final int hazardRefreshToken;
   final ValueChanged<HomeTask> onToggleTask;
   final void Function(String title, String category) onAddTask;
 
@@ -24,6 +27,7 @@ class TasksScreen extends StatefulWidget {
 
 class _TasksScreenState extends State<TasksScreen> {
   String _filter = 'All';
+  bool _showHazards = false;
 
   @override
   Widget build(BuildContext context) {
@@ -53,84 +57,111 @@ class _TasksScreenState extends State<TasksScreen> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        '${widget.tasks.where((task) => !task.isComplete).length} tasks left to do',
+                        _showHazards
+                            ? 'Unresolved checklist items by room'
+                            : '${widget.tasks.where((task) => !task.isComplete).length} tasks left to do',
                         style: const TextStyle(color: AppTheme.muted),
                       ),
                     ],
                   ),
                 ),
-                FilledButton.icon(
-                  onPressed: _showAddTaskDialog,
-                  icon: const Icon(Icons.add_rounded),
-                  label: const Text('Add'),
-                ),
+                if (!_showHazards)
+                  FilledButton.icon(
+                    onPressed: _showAddTaskDialog,
+                    icon: const Icon(Icons.add_rounded),
+                    label: const Text('Add'),
+                  ),
               ],
             ),
           ),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 8),
-            child: Row(
-              children: ['All', 'To do', 'Done'].map((filter) {
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ChoiceChip(
-                    label: Text(filter),
-                    selected: _filter == filter,
-                    onSelected: (_) => setState(() => _filter = filter),
-                  ),
-                );
-              }).toList(),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(22, 4, 22, 8),
+            child: SegmentedButton<bool>(
+              segments: const [
+                ButtonSegment(value: false, label: Text('Tasks')),
+                ButtonSegment(value: true, label: Text('Hazards')),
+              ],
+              selected: {_showHazards},
+              onSelectionChanged: (selection) =>
+                  setState(() => _showHazards = selection.single),
             ),
           ),
-          Expanded(
-            child: visibleTasks.isEmpty
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(36),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.task_alt_rounded,
-                            size: 48,
-                            color: AppTheme.orange,
-                          ),
-                          const SizedBox(height: 14),
-                          Text(
-                            _filter == 'Done'
-                                ? 'Nothing completed yet'
-                                : "You're all caught up",
-                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                  color: AppTheme.ink,
-                                ),
-                          ),
-                          const SizedBox(height: 6),
-                          const Text(
-                            'Add a task whenever something needs doing.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(color: AppTheme.muted),
-                          ),
-                        ],
-                      ),
+          if (!_showHazards)
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 8),
+              child: Row(
+                children: ['All', 'To do', 'Done'].map((filter) {
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      label: Text(filter),
+                      selected: _filter == filter,
+                      onSelected: (_) => setState(() => _filter = filter),
                     ),
+                  );
+                }).toList(),
+              ),
+            ),
+          Expanded(
+            child: _showHazards
+                ? HazardFixListPanel(
+                    rooms: [...HomeRoom.defaultNames, ...widget.customRooms],
+                    refreshToken: widget.hazardRefreshToken,
                   )
-                : ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(22, 8, 22, 24),
-                    itemCount: visibleTasks.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 10),
-                    itemBuilder: (context, index) {
-                      final task = visibleTasks[index];
-                      return _TaskTile(
-                        task: task,
-                        onChanged: () => widget.onToggleTask(task),
-                      );
-                    },
-                  ),
+                : _buildTaskList(visibleTasks),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildTaskList(List<HomeTask> visibleTasks) {
+    if (visibleTasks.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(36),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.task_alt_rounded,
+                size: 48,
+                color: AppTheme.orange,
+              ),
+              const SizedBox(height: 14),
+              Text(
+                _filter == 'Done'
+                    ? 'Nothing completed yet'
+                    : "You're all caught up",
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.ink,
+                    ),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'Add a task whenever something needs doing.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: AppTheme.muted),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return ListView.separated(
+      padding: const EdgeInsets.fromLTRB(22, 8, 22, 24),
+      itemCount: visibleTasks.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 10),
+      itemBuilder: (context, index) {
+        final task = visibleTasks[index];
+        return _TaskTile(
+          task: task,
+          onChanged: () => widget.onToggleTask(task),
+        );
+      },
     );
   }
 

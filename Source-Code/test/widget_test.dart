@@ -201,6 +201,34 @@ void main() {
     await tester.tap(find.text('Fix List').last);
     await tester.pumpAndSettle();
     expect(find.text('Fix list'), findsOneWidget);
+    await tester.tap(find.text('Hazards'));
+    await tester.pumpAndSettle();
+    expect(find.text('Hazards to fix'), findsOneWidget);
+    expect(
+      find.text('Rugs and mats are secure and lie flat.'),
+      findsWidgets,
+    );
+    expect(
+      find.textContaining('The rug edge curls near the bed.'),
+      findsOneWidget,
+    );
+    final bedroomRugFix =
+        find.byKey(const ValueKey('fix-hazard-Bedroom-secure_rugs'));
+    await tester.scrollUntilVisible(bedroomRugFix, 200);
+    final markRugResolved = find.descendant(
+      of: bedroomRugFix,
+      matching: find.text('Mark resolved'),
+    );
+    await tester.scrollUntilVisible(markRugResolved, 200);
+    await tester.tap(markRugResolved);
+    await tester.pumpAndSettle();
+    expect(
+      (await SharedPreferences.getInstance())
+          .getStringList('homebase.fall_checks.Bedroom'),
+      contains('secure_rugs'),
+    );
+    await tester.tap(find.text('Tasks'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Add').last);
     await tester.pumpAndSettle();
     await tester.tap(find.byType(DropdownButtonFormField<String>));
