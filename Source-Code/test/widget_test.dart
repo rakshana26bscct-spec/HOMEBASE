@@ -42,16 +42,24 @@ void main() {
     expect(find.text('HOMEBASE'), findsOneWidget);
     expect(find.text('A little more at home.'), findsNothing);
     expect(find.text('Home'), findsOneWidget);
-    expect(find.text('Tasks'), findsOneWidget);
-    expect(find.text('Spaces'), findsOneWidget);
-    expect(find.text('Profile'), findsOneWidget);
+    expect(find.text('Audit'), findsOneWidget);
+    expect(find.text('Fix List'), findsOneWidget);
+    expect(find.text('Reports'), findsOneWidget);
     expect(find.text('Welcome home.'), findsOneWidget);
     expect(find.text('Audit summary'), findsOneWidget);
     expect(find.text('1 of 3 tasks complete'), findsOneWidget);
 
-    await tester.tap(find.text('Profile').last);
+    await tester.tap(find.text('Audit').last);
     await tester.pumpAndSettle();
-    expect(find.text('Aging Parent'), findsOneWidget);
+    expect(find.text('Home audit'), findsOneWidget);
+
+    await tester.tap(find.text('Fix List').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Fix list'), findsOneWidget);
+
+    await tester.tap(find.text('Reports').last);
+    await tester.pumpAndSettle();
+    expect(find.text('TASK COMPLETION'), findsOneWidget);
   });
 
   testWidgets('Tasks screen supports filtering and adding a task',
@@ -65,9 +73,9 @@ void main() {
     await tester.tap(find.text('Get started'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Tasks').last);
+    await tester.tap(find.text('Fix List').last);
     await tester.pumpAndSettle();
-    expect(find.text('Your to-dos'), findsOneWidget);
+    expect(find.text('Fix list'), findsOneWidget);
 
     await tester.tap(find.text('Add').last);
     await tester.pumpAndSettle();

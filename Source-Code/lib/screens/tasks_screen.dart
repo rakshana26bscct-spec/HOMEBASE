@@ -42,7 +42,7 @@ class _TasksScreenState extends State<TasksScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Your to-dos',
+                        'Fix list',
                         style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                               color: AppTheme.ink,
                               fontWeight: FontWeight.w800,

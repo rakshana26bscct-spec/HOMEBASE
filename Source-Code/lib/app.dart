@@ -6,10 +6,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'models/home_role.dart';
 import 'models/home_task.dart';
+import 'screens/audit_screen.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/onboarding_screen.dart';
-import 'screens/profile_screen.dart';
-import 'screens/spaces_screen.dart';
+import 'screens/reports_screen.dart';
 import 'screens/splash_screen.dart';
 import 'screens/tasks_screen.dart';
 import 'theme/app_theme.dart';
@@ -153,16 +153,19 @@ class _HomebaseAppState extends State<HomebaseApp> {
     final screens = [
       DashboardScreen(
         tasks: _tasks,
-        onOpenTasks: () => setState(() => _selectedIndex = 1),
+        onOpenTasks: () => setState(() => _selectedIndex = 2),
         onToggleTask: _toggleTask,
+      ),
+      AuditScreen(
+        tasks: _tasks,
+        onReviewFixes: () => setState(() => _selectedIndex = 2),
       ),
       TasksScreen(
         tasks: _tasks,
         onToggleTask: _toggleTask,
         onAddTask: _addTask,
       ),
-      const SpacesScreen(),
-      ProfileScreen(selectedRole: _selectedRole),
+      ReportsScreen(tasks: _tasks),
     ];
 
     final Widget startupScreen;
@@ -190,18 +193,19 @@ class _HomebaseAppState extends State<HomebaseApp> {
               label: 'Home',
             ),
             NavigationDestination(
-              icon: Icon(Icons.checklist_rounded),
-              label: 'Tasks',
+              icon: Icon(Icons.fact_check_outlined),
+              selectedIcon: Icon(Icons.fact_check_rounded),
+              label: 'Audit',
             ),
             NavigationDestination(
-              icon: Icon(Icons.weekend_outlined),
-              selectedIcon: Icon(Icons.weekend_rounded),
-              label: 'Spaces',
+              icon: Icon(Icons.handyman_outlined),
+              selectedIcon: Icon(Icons.handyman_rounded),
+              label: 'Fix List',
             ),
             NavigationDestination(
-              icon: Icon(Icons.person_outline_rounded),
-              selectedIcon: Icon(Icons.person_rounded),
-              label: 'Profile',
+              icon: Icon(Icons.bar_chart_outlined),
+              selectedIcon: Icon(Icons.bar_chart_rounded),
+              label: 'Reports',
             ),
           ],
         ),
