@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../models/home_room.dart';
 import '../models/home_role.dart';
 import '../theme/app_theme.dart';
 
@@ -66,7 +67,7 @@ class ProfileScreen extends StatelessWidget {
           _InfoTile(
             icon: Icons.meeting_room_outlined,
             title: 'Spaces',
-            detail: '4 rooms in your home',
+            detail: '${HomeRoom.defaultNames.length} rooms in your home',
           ),
           _InfoTile(
             icon: Icons.person_outline_rounded,

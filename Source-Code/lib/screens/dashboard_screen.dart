@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../models/home_room.dart';
 import '../models/home_task.dart';
 import '../theme/app_theme.dart';
 
@@ -311,7 +312,10 @@ class _AuditSummaryCard extends StatelessWidget {
             children: [
               _AuditMetric(label: 'Completed', value: '$completedCount'),
               _AuditMetric(label: 'To do', value: '$openCount'),
-              const _AuditMetric(label: 'Rooms', value: '4'),
+              _AuditMetric(
+                label: 'Rooms',
+                value: HomeRoom.defaultNames.length.toString(),
+              ),
             ],
           ),
           const SizedBox(height: 8),

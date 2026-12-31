@@ -1,3 +1,5 @@
+import 'home_room.dart';
+
 class HomeTask {
   const HomeTask({
     required this.id,
@@ -28,12 +30,12 @@ class HomeTask {
   factory HomeTask.fromJson(Map<String, dynamic> json) => HomeTask(
         id: json['id'] as String,
         title: json['title'] as String,
-        category: json['category'] as String,
+        category: HomeRoom.canonicalize(json['category'] as String),
         isComplete: json['isComplete'] as bool? ?? false,
       );
 
   static const samples = [
-    HomeTask(id: '1', title: 'Water the plants', category: 'Living room'),
+    HomeTask(id: '1', title: 'Water the plants', category: 'Living Rooms'),
     HomeTask(id: '2', title: 'Change the bed sheets', category: 'Bedroom'),
     HomeTask(
       id: '3',

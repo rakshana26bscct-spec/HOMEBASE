@@ -79,6 +79,12 @@ void main() {
 
     await tester.tap(find.text('Add').last);
     await tester.pumpAndSettle();
+    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.pumpAndSettle();
+    expect(find.text('Stairs'), findsOneWidget);
+    expect(find.text('Living Rooms'), findsOneWidget);
+    await tester.tap(find.text('Stairs'));
+    await tester.pumpAndSettle();
     await tester.enterText(
       find.byType(TextField),
       'Take out the recycling',
@@ -87,7 +93,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Take out the recycling'), findsOneWidget);
-    expect(find.text('General'), findsOneWidget);
+    expect(find.text('Stairs'), findsOneWidget);
     expect(
       (await SharedPreferences.getInstance()).getString('homebase.tasks'),
       contains('Take out the recycling'),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../models/home_room.dart';
 import '../models/home_task.dart';
 import '../theme/app_theme.dart';
 
@@ -161,14 +162,8 @@ class _TasksScreenState extends State<TasksScreen> {
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
                 value: category,
-                decoration: const InputDecoration(labelText: 'Space'),
-                items: const [
-                  'General',
-                  'Kitchen',
-                  'Living room',
-                  'Bedroom',
-                  'Bathroom',
-                ]
+                decoration: const InputDecoration(labelText: 'Room'),
+                items: const ['General', ...HomeRoom.defaultNames]
                     .map((space) => DropdownMenuItem(
                           value: space,
                           child: Text(space),

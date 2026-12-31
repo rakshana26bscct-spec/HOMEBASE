@@ -1,19 +1,42 @@
 import 'package:flutter/material.dart';
 
+import '../models/home_room.dart';
 import '../theme/app_theme.dart';
 
 class SpacesScreen extends StatelessWidget {
   const SpacesScreen({super.key});
 
   static const _spaces = [
-    _Space('Kitchen', 'A little heart of the home', Icons.kitchen_rounded,
-        Color(0xFFFFF0E5)),
-    _Space('Living room', 'Room to unwind', Icons.weekend_rounded,
-        Color(0xFFFFF5EB)),
-    _Space('Bedroom', 'Your place to recharge', Icons.bed_rounded,
-        Color(0xFFFFE9D9)),
-    _Space('Bathroom', 'A fresh start', Icons.shower_rounded,
-        Color(0xFFFFF7F1)),
+    _Space(
+      HomeRoom.bedroom,
+      'Your place to recharge',
+      Icons.bed_rounded,
+      Color(0xFFFFE9D9),
+    ),
+    _Space(
+      HomeRoom.bathroom,
+      'A fresh start',
+      Icons.shower_rounded,
+      Color(0xFFFFF7F1),
+    ),
+    _Space(
+      HomeRoom.kitchen,
+      'A little heart of the home',
+      Icons.kitchen_rounded,
+      Color(0xFFFFF0E5),
+    ),
+    _Space(
+      HomeRoom.stairs,
+      'Keep the steps safe and clear',
+      Icons.home_outlined,
+      Color(0xFFFFF5EB),
+    ),
+    _Space(
+      HomeRoom.livingRooms,
+      'Room to unwind',
+      Icons.weekend_rounded,
+      Color(0xFFFFE9D9),
+    ),
   ];
 
   @override

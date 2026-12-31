@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../models/home_room.dart';
 import '../models/home_task.dart';
 import '../theme/app_theme.dart';
 
@@ -17,11 +18,14 @@ class AuditScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final completedCount = tasks.where((task) => task.isComplete).length;
     final openCount = tasks.length - completedCount;
-    final rooms = <String, List<HomeTask>>{};
+    final rooms = <String, List<HomeTask>>{
+      for (final room in HomeRoom.defaultNames) room: <HomeTask>[],
+    };
     for (final task in tasks) {
-      rooms.putIfAbsent(task.category, () => []).add(task);
+      final room = HomeRoom.canonicalize(task.category);
+      rooms.putIfAbsent(room, () => []).add(task);
     }
-    final roomNames = rooms.keys.toList()..sort();
+    final roomNames = rooms.keys.toList();
 
     return SafeArea(
       child: ListView(
@@ -55,15 +59,12 @@ class AuditScreen extends StatelessWidget {
                 ),
           ),
           const SizedBox(height: 12),
-          if (roomNames.isEmpty)
-            const _EmptyAudit()
-          else
-            ...roomNames.map(
-              (room) => _RoomAuditCard(
-                room: room,
-                tasks: rooms[room]!,
-              ),
+          ...roomNames.map(
+            (room) => _RoomAuditCard(
+              room: room,
+              tasks: rooms[room]!,
             ),
+          ),
         ],
       ),
     );
@@ -199,6 +200,14 @@ class _RoomAuditCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final completedCount = tasks.where((task) => task.isComplete).length;
     final openCount = tasks.length - completedCount;
+    final hasTasks = tasks.isNotEmpty;
+    final statusIcon = !hasTasks
+        ? Icons.circle_outlined
+        : openCount == 0
+            ? Icons.check_circle_rounded
+            : Icons.pending_outlined;
+    final statusColor =
+        hasTasks && openCount == 0 ? AppTheme.orange : AppTheme.muted;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
@@ -236,9 +245,11 @@ class _RoomAuditCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  openCount == 0
-                      ? '$completedCount completed'
-                      : '$openCount to do · $completedCount completed',
+                  !hasTasks
+                      ? 'No tasks yet'
+                      : openCount == 0
+                          ? '$completedCount completed'
+                          : '$openCount to do · $completedCount completed',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: AppTheme.muted,
                       ),
@@ -247,32 +258,12 @@ class _RoomAuditCard extends StatelessWidget {
             ),
           ),
           Icon(
-            openCount == 0
-                ? Icons.check_circle_rounded
-                : Icons.pending_outlined,
-            color: openCount == 0 ? AppTheme.orange : AppTheme.muted,
+            statusIcon,
+            color: statusColor,
             size: 20,
           ),
         ],
       ),
     );
   }
-}
-
-class _EmptyAudit extends StatelessWidget {
-  const _EmptyAudit();
-
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppTheme.line),
-        ),
-        child: const Text(
-          'Your room audit will appear here when you add a task.',
-          style: TextStyle(color: AppTheme.muted),
-        ),
-      );
 }
