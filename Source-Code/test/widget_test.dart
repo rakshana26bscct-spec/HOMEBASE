@@ -32,11 +32,23 @@ void main() {
           FallHazardChecks.forRoom(room).map((check) => check.id).toList();
       expect(checkIds, containsAll(commonChecks));
       expect(checkIds, contains(roomSpecificChecks[room]));
+      expect(
+        FallHazardChecks.forRoom(room).every(
+          (check) => check.solution.trim().isNotEmpty,
+        ),
+        isTrue,
+      );
     }
 
     final customCheckIds =
         FallHazardChecks.forRoom('Garage').map((check) => check.id).toList();
     expect(customCheckIds, containsAll(commonChecks));
+    expect(
+      FallHazardChecks.forRoom('Garage').every(
+        (check) => check.solution.trim().isNotEmpty,
+      ),
+      isTrue,
+    );
   });
 
   testWidgets('Homebase shell and household navigation render', (tester) async {
@@ -102,6 +114,18 @@ void main() {
     expect(find.text('Add photo'), findsWidgets);
     expect(find.text('A bedside light is within easy reach.'), findsOneWidget);
     const walkwaysCheck = 'Walkways are clear of clutter and obstacles.';
+    await tester.ensureVisible(find.text(walkwaysCheck));
+    final clearPathSolutions = find.descendant(
+      of: find.byKey(const ValueKey('fall-hazard-clear_path')),
+      matching: find.text('Practical solutions'),
+    );
+    await tester.scrollUntilVisible(clearPathSolutions, 200);
+    await tester.tap(clearPathSolutions);
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Remove loose items and rearrange furniture'),
+      findsOneWidget,
+    );
     await tester.ensureVisible(find.text(walkwaysCheck));
     await tester.tap(find.text(walkwaysCheck));
     await tester.pumpAndSettle();

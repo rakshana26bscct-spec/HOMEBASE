@@ -419,6 +419,7 @@ class _RoomAuditScreenState extends State<RoomAuditScreen> {
                   key: ValueKey('fall-hazard-${hazard.id}'),
                   hazardId: hazard.id,
                   label: hazard.label,
+                  solution: hazard.solution,
                   isChecked: _checkedHazards.contains(hazard.id),
                   note: _hazardNotes[hazard.id],
                   riskLevel: _hazardRiskLevels[hazard.id],
@@ -504,6 +505,7 @@ class _HazardCheckTile extends StatelessWidget {
     super.key,
     required this.hazardId,
     required this.label,
+    required this.solution,
     required this.isChecked,
     required this.note,
     required this.riskLevel,
@@ -521,6 +523,7 @@ class _HazardCheckTile extends StatelessWidget {
 
   final String hazardId;
   final String label;
+  final String solution;
   final bool isChecked;
   final String? note;
   final HazardRiskLevel? riskLevel;
@@ -562,6 +565,27 @@ class _HazardCheckTile extends StatelessWidget {
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
             ),
+          ),
+          ExpansionTile(
+            leading: const Icon(
+              Icons.lightbulb_outline_rounded,
+              color: AppTheme.orange,
+            ),
+            title: const Text('Practical solutions'),
+            tilePadding: const EdgeInsets.symmetric(horizontal: 16),
+            childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  solution,
+                  style: const TextStyle(
+                    color: AppTheme.ink,
+                    height: 1.45,
+                  ),
+                ),
+              ),
+            ],
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
