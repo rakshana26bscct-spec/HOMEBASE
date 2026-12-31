@@ -178,7 +178,7 @@ class _HomeCard extends StatelessWidget {
               'YOUR HOME, IN GOOD HANDS',
               style: TextStyle(
                 color: Colors.white,
-                fontSize: 10,
+                fontSize: 12,
                 letterSpacing: 1.1,
                 fontWeight: FontWeight.w800,
               ),
@@ -302,6 +302,8 @@ class _AuditSummaryCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(8),
             child: LinearProgressIndicator(
               value: progress,
+              semanticsLabel: 'Household task completion',
+              semanticsValue: '$completedCount of $totalCount tasks complete',
               minHeight: 7,
               color: AppTheme.orange,
               backgroundColor: AppTheme.orangeSoft,

@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
 abstract final class AppTheme {
-  static const orange = Color(0xFFC65312);
+  static const orange = Color(0xFFB64C14);
   static const orangeSoft = Color(0xFFFFEEE2);
   static const ink = Color(0xFF302A26);
-  static const muted = Color(0xFF7E756F);
+  static const muted = Color(0xFF6D625B);
   static const line = Color(0xFFF0E8E2);
   static const background = Color(0xFFFFFCFA);
 

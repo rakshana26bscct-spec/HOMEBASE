@@ -869,42 +869,48 @@ class _HazardPhotoThumbnailState extends State<_HazardPhotoThumbnail> {
               child: Stack(
                 children: [
                   Positioned.fill(
-                    child: GestureDetector(
-                      onTap: bytes == null
-                          ? null
-                          : () => showDialog<void>(
-                                context: context,
-                                builder: (dialogContext) => Dialog(
-                                  child: InteractiveViewer(
-                                    child: Image.memory(bytes),
-                                  ),
-                                ),
-                              ),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: AppTheme.background,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: AppTheme.line),
-                        ),
-                        clipBehavior: Clip.antiAlias,
-                        child: snapshot.hasError
-                            ? const Center(
-                                child: Text(
-                                  'Photo unavailable',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    color: AppTheme.muted,
-                                    fontSize: 11,
-                                  ),
-                                ),
-                              )
-                            : bytes == null
-                                ? const Center(
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
+                    child: Semantics(
+                      button: bytes != null,
+                      label: bytes == null
+                          ? 'Hazard photo preview'
+                          : 'Open hazard photo',
+                      child: GestureDetector(
+                        onTap: bytes == null
+                            ? null
+                            : () => showDialog<void>(
+                                  context: context,
+                                  builder: (dialogContext) => Dialog(
+                                    child: InteractiveViewer(
+                                      child: Image.memory(bytes),
                                     ),
-                                  )
-                                : Image.memory(bytes, fit: BoxFit.cover),
+                                  ),
+                                ),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: AppTheme.background,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: AppTheme.line),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: snapshot.hasError
+                              ? const Center(
+                                  child: Text(
+                                    'Photo unavailable',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      color: AppTheme.muted,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                )
+                              : bytes == null
+                                  ? const Center(
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : Image.memory(bytes, fit: BoxFit.cover),
+                        ),
                       ),
                     ),
                   ),
@@ -912,7 +918,7 @@ class _HazardPhotoThumbnailState extends State<_HazardPhotoThumbnail> {
                     top: 0,
                     right: 0,
                     child: IconButton(
-                      tooltip: 'Remove photo',
+                      tooltip: 'Remove hazard photo',
                       visualDensity: VisualDensity.compact,
                       style: IconButton.styleFrom(
                         backgroundColor: Colors.white.withValues(alpha: 0.9),
@@ -983,6 +989,8 @@ class _RoomProgressCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(8),
             child: LinearProgressIndicator(
               value: progress,
+              semanticsLabel: '$room task completion',
+              semanticsValue: '$completedCount of $taskCount tasks complete',
               minHeight: 8,
               color: Colors.white,
               backgroundColor: Colors.white.withValues(alpha: 0.25),

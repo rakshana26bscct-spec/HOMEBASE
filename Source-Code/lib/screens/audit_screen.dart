@@ -214,6 +214,8 @@ class _AuditOverview extends StatelessWidget {
             borderRadius: BorderRadius.circular(8),
             child: LinearProgressIndicator(
               value: progress,
+              semanticsLabel: 'Household task completion',
+              semanticsValue: '$completedCount of $totalCount tasks complete',
               minHeight: 8,
               color: AppTheme.orange,
               backgroundColor: AppTheme.orangeSoft,

@@ -141,6 +141,10 @@ void main() {
     expect(find.text('Welcome home.'), findsOneWidget);
     expect(find.text('Audit summary'), findsOneWidget);
     expect(find.text('1 of 3 tasks complete'), findsOneWidget);
+    expect(
+      tester.widget<NavigationBar>(find.byType(NavigationBar)).labelBehavior,
+      NavigationDestinationLabelBehavior.alwaysShow,
+    );
 
     await tester.tap(find.text('Audit').last);
     await tester.pumpAndSettle();

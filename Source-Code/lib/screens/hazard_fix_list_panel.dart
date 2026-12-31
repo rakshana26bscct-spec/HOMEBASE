@@ -598,6 +598,7 @@ class _HazardFixListPanelState extends State<HazardFixListPanel> {
             onChanged: (_) => setState(() {}),
             textInputAction: TextInputAction.search,
             decoration: InputDecoration(
+              labelText: 'Search hazards',
               hintText: 'Search hazards, rooms, fixes, or notes',
               prefixIcon: const Icon(Icons.search_rounded),
               suffixIcon: _searchController.text.isEmpty

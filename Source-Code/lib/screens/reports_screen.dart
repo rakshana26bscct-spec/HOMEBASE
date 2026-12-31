@@ -354,6 +354,8 @@ class _AuditReport extends StatelessWidget {
                 borderRadius: BorderRadius.circular(8),
                 child: LinearProgressIndicator(
                   value: progress,
+                  semanticsLabel: 'Home safety checklist progress',
+                  semanticsValue: '$reviewedCount of $totalCount items checked',
                   minHeight: 8,
                   color: AppTheme.orange,
                   backgroundColor: AppTheme.line,
@@ -464,6 +466,9 @@ class _RoomAuditCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(8),
             child: LinearProgressIndicator(
               value: progress,
+              semanticsLabel: '${result.room} audit progress',
+              semanticsValue:
+                  '${result.reviewedCount} of ${result.totalCount} items checked',
               minHeight: 6,
               color: AppTheme.orange,
               backgroundColor: AppTheme.line,
@@ -601,6 +606,8 @@ class _CompletionReport extends StatelessWidget {
             borderRadius: BorderRadius.circular(8),
             child: LinearProgressIndicator(
               value: progress,
+              semanticsLabel: 'Task completion',
+              semanticsValue: '$completedCount of $totalCount tasks complete',
               minHeight: 8,
               color: Colors.white,
               backgroundColor: Colors.white.withValues(alpha: 0.25),

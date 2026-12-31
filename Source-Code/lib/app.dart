@@ -240,26 +240,31 @@ class _HomebaseAppState extends State<HomebaseApp> {
         bottomNavigationBar: NavigationBar(
           selectedIndex: _selectedIndex,
           onDestinationSelected: _selectTab,
+          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
           destinations: const [
             NavigationDestination(
               icon: Icon(Icons.home_outlined),
               selectedIcon: Icon(Icons.home_rounded),
               label: 'Home',
+              tooltip: 'Open home dashboard',
             ),
             NavigationDestination(
               icon: Icon(Icons.fact_check_outlined),
               selectedIcon: Icon(Icons.fact_check_rounded),
               label: 'Audit',
+              tooltip: 'Browse room audits',
             ),
             NavigationDestination(
               icon: Icon(Icons.handyman_outlined),
               selectedIcon: Icon(Icons.handyman_rounded),
               label: 'Fix List',
+              tooltip: 'Manage tasks and hazards',
             ),
             NavigationDestination(
               icon: Icon(Icons.bar_chart_outlined),
               selectedIcon: Icon(Icons.bar_chart_rounded),
               label: 'Reports',
+              tooltip: 'View task and audit reports',
             ),
           ],
         ),
