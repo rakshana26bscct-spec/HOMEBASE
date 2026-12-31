@@ -35,3 +35,8 @@ allow_users_to_add_notes_about_identified_hazards.
 [UP][UP][UP][LEFT][LEFT][RIGHT][BACKSPACE]2
 [UP][UP][UP]
 add_[CAPSLOCK]L[CAPSLOCK]ow,_[CAPSLOCK]M[CAPSLOCK]edium,[BACKSPACE]_and_[CAPSLOCK]H[CAPSLOCK]igh_risk_levels_for_hazards.
+[UP][UP][UP]
+[UP][UP][UP][LEFT][BACKSPACE]3
+[UP][UP][UP]
+allow_users_to_upload_a[BACKSPACE]photos_of_home_hazards.
+display_practical_solutions_for_each_identifide_hazards.

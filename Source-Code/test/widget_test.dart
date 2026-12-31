@@ -99,6 +99,7 @@ void main() {
     expect(find.text('Room audit'), findsOneWidget);
     expect(find.text('Change the bed sheets'), findsOneWidget);
     expect(find.text('Fall hazard checklist'), findsOneWidget);
+    expect(find.text('Add photo'), findsWidgets);
     expect(find.text('A bedside light is within easy reach.'), findsOneWidget);
     const walkwaysCheck = 'Walkways are clear of clutter and obstacles.';
     await tester.ensureVisible(find.text(walkwaysCheck));

@@ -1,8 +1,12 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/fall_hazard_check.dart';
 import '../models/home_task.dart';
+import '../services/hazard_photo_storage.dart';
 import '../theme/app_theme.dart';
 
 class RoomAuditScreen extends StatefulWidget {
@@ -25,9 +29,12 @@ class _RoomAuditScreenState extends State<RoomAuditScreen> {
   Set<String> _checkedHazards = {};
   Map<String, String> _hazardNotes = {};
   Map<String, HazardRiskLevel> _hazardRiskLevels = {};
+  Map<String, List<String>> _hazardPhotos = {};
   Set<String> _savingRiskIds = {};
+  Set<String> _uploadingPhotoIds = {};
   bool _isLoadingChecks = true;
   bool _isSavingChecks = false;
+  final ImagePicker _imagePicker = ImagePicker();
 
   String get _checklistPreferenceKey =>
       'homebase.fall_checks.${Uri.encodeComponent(widget.room)}';
@@ -37,6 +44,9 @@ class _RoomAuditScreenState extends State<RoomAuditScreen> {
 
   String _hazardRiskPreferenceKey(String id) =>
       'homebase.fall_risk.${Uri.encodeComponent(widget.room)}.$id';
+
+  String _hazardPhotoPreferenceKey(String id) =>
+      'homebase.hazard_photos.${Uri.encodeComponent(widget.room)}.$id';
 
   @override
   void initState() {
@@ -51,6 +61,7 @@ class _RoomAuditScreenState extends State<RoomAuditScreen> {
           preferences.getStringList(_checklistPreferenceKey) ?? [];
       final notes = <String, String>{};
       final riskLevels = <String, HazardRiskLevel>{};
+      final photos = <String, List<String>>{};
       for (final hazard in FallHazardChecks.forRoom(widget.room)) {
         final note = preferences.getString(_hazardNotePreferenceKey(hazard.id));
         if (note != null && note.trim().isNotEmpty) {
@@ -65,12 +76,17 @@ class _RoomAuditScreenState extends State<RoomAuditScreen> {
             break;
           }
         }
+        final savedPhotos =
+            preferences.getStringList(_hazardPhotoPreferenceKey(hazard.id)) ??
+                [];
+        if (savedPhotos.isNotEmpty) photos[hazard.id] = savedPhotos;
       }
       if (mounted) {
         setState(() {
           _checkedHazards = savedChecks.toSet();
           _hazardNotes = notes;
           _hazardRiskLevels = riskLevels;
+          _hazardPhotos = photos;
         });
       }
     } on Object catch (error) {
@@ -212,6 +228,116 @@ class _RoomAuditScreenState extends State<RoomAuditScreen> {
     }
   }
 
+  Future<void> _addHazardPhoto(FallHazardCheck hazard) async {
+    if (!HazardPhotoStorage.isSupported) {
+      _showStorageError(
+        'Photo attachments are not available on this platform.',
+      );
+      return;
+    }
+    if (_uploadingPhotoIds.contains(hazard.id)) return;
+
+    setState(() => _uploadingPhotoIds.add(hazard.id));
+    String? savedPath;
+    try {
+      final source = await showModalBottomSheet<ImageSource>(
+        context: context,
+        builder: (context) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.photo_library_outlined),
+                title: const Text('Choose from gallery'),
+                onTap: () => Navigator.pop(context, ImageSource.gallery),
+              ),
+              ListTile(
+                leading: const Icon(Icons.camera_alt_outlined),
+                title: const Text('Take a photo'),
+                onTap: () => Navigator.pop(context, ImageSource.camera),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (source == null || !mounted) return;
+
+      final photo = await _imagePicker.pickImage(
+        source: source,
+        maxWidth: 1600,
+        maxHeight: 1600,
+        imageQuality: 75,
+      );
+      if (photo == null || !mounted) return;
+
+      final photoPath = await HazardPhotoStorage.save(photo);
+      savedPath = photoPath;
+      final preferences = await SharedPreferences.getInstance();
+      final photoKey = _hazardPhotoPreferenceKey(hazard.id);
+      final currentPhotos = preferences.getStringList(photoKey) ?? [];
+      final updatedPhotos = [...currentPhotos, photoPath];
+      final saved = await preferences.setStringList(photoKey, updatedPhotos);
+      if (!saved) throw StateError('The device did not save this photo.');
+      if (mounted) {
+        setState(() => _hazardPhotos[hazard.id] = updatedPhotos);
+      }
+    } on Object catch (error) {
+      if (savedPath != null) {
+        try {
+          await HazardPhotoStorage.delete(savedPath);
+        } on Object catch (cleanupError) {
+          if (mounted) {
+            _showStorageError(
+              'Could not clean up the temporary photo: $cleanupError',
+            );
+          }
+        }
+      }
+      _showStorageError('Could not attach this photo: $error');
+    } finally {
+      if (mounted) {
+        setState(() => _uploadingPhotoIds.remove(hazard.id));
+      }
+    }
+  }
+
+  Future<void> _removeHazardPhoto(String hazardId, String photoPath) async {
+    final currentPhotos = _hazardPhotos[hazardId] ?? [];
+    final updatedPhotos = currentPhotos
+        .where((existingPath) => existingPath != photoPath)
+        .toList();
+    if (updatedPhotos.length == currentPhotos.length) return;
+
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      final saved = await preferences.setStringList(
+        _hazardPhotoPreferenceKey(hazardId),
+        updatedPhotos,
+      );
+      if (!saved) throw StateError('The device did not remove this photo.');
+      if (mounted) {
+        setState(() {
+          if (updatedPhotos.isEmpty) {
+            _hazardPhotos.remove(hazardId);
+          } else {
+            _hazardPhotos[hazardId] = updatedPhotos;
+          }
+        });
+      }
+    } on Object catch (error) {
+      _showStorageError('Could not remove this photo: $error');
+      return;
+    }
+
+    try {
+      await HazardPhotoStorage.delete(photoPath);
+    } on Object catch (error) {
+      _showStorageError(
+        'Photo removed from the audit, but its file remains: $error',
+      );
+    }
+  }
+
   void _showStorageError(String message) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -272,6 +398,15 @@ class _RoomAuditScreenState extends State<RoomAuditScreen> {
                     height: 1.4,
                   ),
             ),
+            if (!HazardPhotoStorage.isSupported) ...[
+              const SizedBox(height: 4),
+              Text(
+                'Photo attachments are available in the Android app.',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: AppTheme.muted,
+                    ),
+              ),
+            ],
             const SizedBox(height: 10),
             if (_isLoadingChecks)
               const Text(
@@ -287,9 +422,15 @@ class _RoomAuditScreenState extends State<RoomAuditScreen> {
                   isChecked: _checkedHazards.contains(hazard.id),
                   note: _hazardNotes[hazard.id],
                   riskLevel: _hazardRiskLevels[hazard.id],
+                  photoPaths: _hazardPhotos[hazard.id] ?? const [],
+                  photosSupported: HazardPhotoStorage.isSupported,
+                  isUploadingPhoto: _uploadingPhotoIds.contains(hazard.id),
                   enabled: !_isSavingChecks,
                   isSavingRisk: _savingRiskIds.contains(hazard.id),
                   onEditNote: () => _editHazardNote(hazard),
+                  onAddPhoto: () => _addHazardPhoto(hazard),
+                  onRemovePhoto: (path) =>
+                      _removeHazardPhoto(hazard.id, path),
                   onRiskChanged: (riskLevel) =>
                       _setHazardRisk(hazard.id, riskLevel),
                   onChanged: (value) =>
@@ -366,9 +507,14 @@ class _HazardCheckTile extends StatelessWidget {
     required this.isChecked,
     required this.note,
     required this.riskLevel,
+    required this.photoPaths,
+    required this.photosSupported,
+    required this.isUploadingPhoto,
     required this.enabled,
     required this.isSavingRisk,
     required this.onEditNote,
+    required this.onAddPhoto,
+    required this.onRemovePhoto,
     required this.onRiskChanged,
     required this.onChanged,
   });
@@ -378,9 +524,14 @@ class _HazardCheckTile extends StatelessWidget {
   final bool isChecked;
   final String? note;
   final HazardRiskLevel? riskLevel;
+  final List<String> photoPaths;
+  final bool photosSupported;
+  final bool isUploadingPhoto;
   final bool enabled;
   final bool isSavingRisk;
   final VoidCallback onEditNote;
+  final VoidCallback onAddPhoto;
+  final ValueChanged<String> onRemovePhoto;
   final ValueChanged<HazardRiskLevel?> onRiskChanged;
   final ValueChanged<bool?> onChanged;
 
@@ -450,6 +601,23 @@ class _HazardCheckTile extends StatelessWidget {
               ],
             ),
           ),
+          if (photoPaths.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: photoPaths
+                    .map(
+                      (path) => _HazardPhotoThumbnail(
+                        key: ValueKey(path),
+                        photoPath: path,
+                        onRemove: () => onRemovePhoto(path),
+                      ),
+                    )
+                    .toList(),
+              ),
+            ),
           if (note != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
@@ -461,16 +629,36 @@ class _HazardCheckTile extends StatelessWidget {
                 ),
               ),
             ),
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton.icon(
-              onPressed: enabled ? onEditNote : null,
-              icon: Icon(
-                note == null
-                    ? Icons.note_add_outlined
-                    : Icons.edit_note_rounded,
-              ),
-              label: Text(note == null ? 'Add note' : 'Edit note'),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Wrap(
+              alignment: WrapAlignment.end,
+              children: [
+                TextButton.icon(
+                  onPressed: enabled ? onEditNote : null,
+                  icon: Icon(
+                    note == null
+                        ? Icons.note_add_outlined
+                        : Icons.edit_note_rounded,
+                  ),
+                  label: Text(note == null ? 'Add note' : 'Edit note'),
+                ),
+                if (photosSupported)
+                  TextButton.icon(
+                    onPressed:
+                        enabled && !isUploadingPhoto ? onAddPhoto : null,
+                    icon: isUploadingPhoto
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.add_a_photo_outlined),
+                    label: Text(
+                      isUploadingPhoto ? 'Adding photo...' : 'Add photo',
+                    ),
+                  ),
+              ],
             ),
           ),
         ],
@@ -483,6 +671,109 @@ class _HazardCheckTile extends StatelessWidget {
         HazardRiskLevel.medium => Colors.orange.shade800,
         HazardRiskLevel.high => Colors.red.shade700,
       };
+}
+
+class _HazardPhotoThumbnail extends StatefulWidget {
+      const _HazardPhotoThumbnail({
+        super.key,
+        required this.photoPath,
+        required this.onRemove,
+      });
+
+      final String photoPath;
+      final VoidCallback onRemove;
+
+      @override
+      State<_HazardPhotoThumbnail> createState() => _HazardPhotoThumbnailState();
+}
+
+class _HazardPhotoThumbnailState extends State<_HazardPhotoThumbnail> {
+      late Future<Uint8List> _photoBytes;
+
+      @override
+      void initState() {
+        super.initState();
+        _photoBytes = HazardPhotoStorage.read(widget.photoPath);
+      }
+
+      @override
+      void didUpdateWidget(covariant _HazardPhotoThumbnail oldWidget) {
+        super.didUpdateWidget(oldWidget);
+        if (oldWidget.photoPath != widget.photoPath) {
+          _photoBytes = HazardPhotoStorage.read(widget.photoPath);
+        }
+      }
+
+      @override
+      Widget build(BuildContext context) {
+        return FutureBuilder<Uint8List>(
+          future: _photoBytes,
+          builder: (context, snapshot) {
+            final bytes = snapshot.data;
+            return SizedBox(
+              width: 96,
+              height: 96,
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: GestureDetector(
+                      onTap: bytes == null
+                          ? null
+                          : () => showDialog<void>(
+                                context: context,
+                                builder: (dialogContext) => Dialog(
+                                  child: InteractiveViewer(
+                                    child: Image.memory(bytes),
+                                  ),
+                                ),
+                              ),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: AppTheme.background,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: AppTheme.line),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: snapshot.hasError
+                            ? const Center(
+                                child: Text(
+                                  'Photo unavailable',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: AppTheme.muted,
+                                    fontSize: 11,
+                                  ),
+                                ),
+                              )
+                            : bytes == null
+                                ? const Center(
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : Image.memory(bytes, fit: BoxFit.cover),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    top: 0,
+                    right: 0,
+                    child: IconButton(
+                      tooltip: 'Remove photo',
+                      visualDensity: VisualDensity.compact,
+                      style: IconButton.styleFrom(
+                        backgroundColor: Colors.white.withValues(alpha: 0.9),
+                      ),
+                      onPressed: widget.onRemove,
+                      icon: const Icon(Icons.close_rounded, size: 18),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      }
 }
 
 class _RoomProgressCard extends StatelessWidget {
