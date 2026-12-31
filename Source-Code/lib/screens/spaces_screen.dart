@@ -7,13 +7,13 @@ class SpacesScreen extends StatelessWidget {
 
   static const _spaces = [
     _Space('Kitchen', 'A little heart of the home', Icons.kitchen_rounded,
-        Color(0xFFF3EBDD)),
+        Color(0xFFFFF0E5)),
     _Space('Living room', 'Room to unwind', Icons.weekend_rounded,
-        Color(0xFFE5EEE6)),
+        Color(0xFFFFF5EB)),
     _Space('Bedroom', 'Your place to recharge', Icons.bed_rounded,
-        Color(0xFFEAE6F0)),
+        Color(0xFFFFE9D9)),
     _Space('Bathroom', 'A fresh start', Icons.shower_rounded,
-        Color(0xFFE4EDF0)),
+        Color(0xFFFFF7F1)),
   ];
 
   @override
@@ -53,7 +53,7 @@ class SpacesScreen extends StatelessWidget {
                       color: space.tint,
                       borderRadius: BorderRadius.circular(18),
                     ),
-                    child: Icon(space.icon, color: AppTheme.green, size: 26),
+                    child: Icon(space.icon, color: AppTheme.orange, size: 26),
                   ),
                   const SizedBox(width: 15),
                   Expanded(
@@ -83,18 +83,18 @@ class SpacesScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              color: const Color(0xFFE5EEE6),
+              color: AppTheme.orangeSoft,
               borderRadius: BorderRadius.circular(20),
             ),
             child: const Row(
               children: [
-                Icon(Icons.spa_outlined, color: AppTheme.green),
+                Icon(Icons.spa_outlined, color: AppTheme.orange),
                 SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     'Your spaces are ready for a little love.',
                     style: TextStyle(
-                      color: AppTheme.green,
+                      color: AppTheme.orange,
                       fontWeight: FontWeight.w600,
                     ),
                   ),

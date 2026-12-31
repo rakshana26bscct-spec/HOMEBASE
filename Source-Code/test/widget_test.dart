@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:homebase/app.dart';
+import 'package:homebase/theme/app_theme.dart';
 
 void main() {
   setUp(() {
@@ -11,6 +12,10 @@ void main() {
   testWidgets('Homebase shell and household navigation render', (tester) async {
     await tester.pumpWidget(const HomebaseApp());
     expect(find.text('A little more at home.'), findsOneWidget);
+    expect(
+      Theme.of(tester.element(find.text('HOMEBASE'))).colorScheme.primary,
+      AppTheme.orange,
+    );
 
     await tester.pump(const Duration(milliseconds: 1600));
     await tester.pumpAndSettle();

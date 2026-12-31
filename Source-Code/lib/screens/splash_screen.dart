@@ -16,7 +16,7 @@ class SplashScreen extends StatelessWidget {
             right: 34,
             child: const _SoftCircle(
               size: 96,
-              color: Color(0xFFE7EDE3),
+              color: Color(0xFFFFF0E5),
             ),
           ),
           Positioned(
@@ -24,7 +24,7 @@ class SplashScreen extends StatelessWidget {
             left: 28,
             child: const _SoftCircle(
               size: 42,
-              color: Color(0xFFEBE8DC),
+              color: Color(0xFFFFE9D9),
             ),
           ),
           SafeArea(
@@ -50,11 +50,11 @@ class SplashScreen extends StatelessWidget {
                           width: 104,
                           height: 104,
                           decoration: BoxDecoration(
-                            color: AppTheme.green,
+                            color: AppTheme.orange,
                             borderRadius: BorderRadius.circular(34),
                             boxShadow: [
                               BoxShadow(
-                                color: AppTheme.green.withValues(alpha: 0.18),
+                                color: AppTheme.orange.withValues(alpha: 0.18),
                                 blurRadius: 28,
                                 offset: const Offset(0, 14),
                               ),
@@ -74,7 +74,7 @@ class SplashScreen extends StatelessWidget {
                                 child: const Icon(
                                   Icons.auto_awesome_rounded,
                                   size: 16,
-                                  color: Color(0xFFE4EBD9),
+                                  color: Color(0xFFFFD8BD),
                                 ),
                               ),
                             ],
@@ -102,7 +102,7 @@ class SplashScreen extends StatelessWidget {
                           width: 42,
                           height: 4,
                           decoration: BoxDecoration(
-                            color: const Color(0xFFC9D8C8),
+                            color: AppTheme.orangeSoft,
                             borderRadius: BorderRadius.circular(4),
                           ),
                         ),
@@ -116,7 +116,7 @@ class SplashScreen extends StatelessWidget {
                       Icon(
                         Icons.spa_outlined,
                         size: 15,
-                        color: AppTheme.green.withValues(alpha: 0.8),
+                        color: AppTheme.orange.withValues(alpha: 0.8),
                       ),
                       const SizedBox(width: 8),
                       Text(

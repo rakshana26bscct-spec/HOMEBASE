@@ -91,7 +91,7 @@ class _TasksScreenState extends State<TasksScreen> {
                           const Icon(
                             Icons.task_alt_rounded,
                             size: 48,
-                            color: AppTheme.green,
+                            color: AppTheme.orange,
                           ),
                           const SizedBox(height: 14),
                           Text(
@@ -225,7 +225,7 @@ class _TaskTile extends StatelessWidget {
         value: task.isComplete,
         onChanged: (_) => onChanged(),
         controlAffinity: ListTileControlAffinity.leading,
-        activeColor: AppTheme.green,
+        activeColor: AppTheme.orange,
         title: Text(
           task.title,
           style: TextStyle(

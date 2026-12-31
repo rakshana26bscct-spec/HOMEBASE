@@ -30,10 +30,10 @@ class DashboardScreen extends StatelessWidget {
                 width: 42,
                 height: 42,
                 decoration: BoxDecoration(
-                  color: AppTheme.green.withValues(alpha: 0.1),
+                  color: AppTheme.orangeSoft,
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: const Icon(Icons.home_rounded, color: AppTheme.green),
+                child: const Icon(Icons.home_rounded, color: AppTheme.orange),
               ),
               const SizedBox(width: 11),
               Text(
@@ -46,8 +46,8 @@ class DashboardScreen extends StatelessWidget {
               ),
               const Spacer(),
               const CircleAvatar(
-                backgroundColor: Color(0xFFE5EEE6),
-                child: Icon(Icons.spa_outlined, color: AppTheme.green),
+                backgroundColor: AppTheme.orangeSoft,
+                child: Icon(Icons.spa_outlined, color: AppTheme.orange),
               ),
             ],
           ),
@@ -79,7 +79,7 @@ class DashboardScreen extends StatelessWidget {
                   icon: Icons.check_circle_outline_rounded,
                   label: 'Completed',
                   value: '$completedCount',
-                  tint: const Color(0xFFE4EFE7),
+                  tint: const Color(0xFFFFF0E5),
                 ),
               ),
               const SizedBox(width: 12),
@@ -88,7 +88,7 @@ class DashboardScreen extends StatelessWidget {
                   icon: Icons.weekend_outlined,
                   label: 'Your spaces',
                   value: '4',
-                  tint: Color(0xFFF2EBDD),
+                  tint: Color(0xFFFFF5EB),
                 ),
               ),
             ],
@@ -130,7 +130,7 @@ class DashboardScreen extends StatelessWidget {
             ),
             child: Row(
               children: [
-                const Icon(Icons.lightbulb_outline_rounded, color: AppTheme.green),
+                const Icon(Icons.lightbulb_outline_rounded, color: AppTheme.orange),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
@@ -168,7 +168,7 @@ class _HomeCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        color: AppTheme.green,
+        color: AppTheme.orange,
         borderRadius: BorderRadius.circular(26),
       ),
       child: Column(
@@ -210,8 +210,8 @@ class _HomeCard extends StatelessWidget {
           FilledButton(
             onPressed: onOpenTasks,
             style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFFE8EFE6),
-              foregroundColor: AppTheme.green,
+              backgroundColor: AppTheme.orangeSoft,
+              foregroundColor: AppTheme.orange,
             ),
             child: const Text('View your tasks'),
           ),
@@ -250,7 +250,7 @@ class _StatCard extends StatelessWidget {
             width: 34,
             height: 34,
             decoration: BoxDecoration(color: tint, shape: BoxShape.circle),
-            child: Icon(icon, size: 18, color: AppTheme.green),
+            child: Icon(icon, size: 18, color: AppTheme.orange),
           ),
           const SizedBox(height: 12),
           Text(value,
@@ -288,7 +288,7 @@ class _DashboardTask extends StatelessWidget {
         leading: IconButton(
           tooltip: 'Mark ${task.title} complete',
           onPressed: onToggle,
-          icon: const Icon(Icons.circle_outlined, color: AppTheme.green),
+          icon: const Icon(Icons.circle_outlined, color: AppTheme.orange),
         ),
         title: Text(
           task.title,
@@ -316,7 +316,7 @@ class _EmptyTasks extends StatelessWidget {
         ),
         child: const Row(
           children: [
-            Icon(Icons.done_all_rounded, color: AppTheme.green),
+            Icon(Icons.done_all_rounded, color: AppTheme.orange),
             SizedBox(width: 12),
             Text('Nothing on your list right now.'),
           ],

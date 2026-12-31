@@ -27,15 +27,15 @@ class ProfileScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(22),
             decoration: BoxDecoration(
-              color: AppTheme.green,
+              color: AppTheme.orange,
               borderRadius: BorderRadius.circular(24),
             ),
             child: const Row(
               children: [
                 CircleAvatar(
                   radius: 26,
-                  backgroundColor: Color(0xFFE8EFE6),
-                  child: Icon(Icons.home_rounded, color: AppTheme.green),
+                  backgroundColor: AppTheme.orangeSoft,
+                  child: Icon(Icons.home_rounded, color: AppTheme.orange),
                 ),
                 SizedBox(width: 15),
                 Column(
@@ -52,7 +52,7 @@ class ProfileScreen extends StatelessWidget {
                     SizedBox(height: 4),
                     Text(
                       'Home sweet home',
-                      style: TextStyle(color: Color(0xFFC9D8CD)),
+                      style: TextStyle(color: Color(0xFFFFD8BD)),
                     ),
                   ],
                 ),
@@ -108,7 +108,7 @@ class _InfoTile extends StatelessWidget {
         border: Border.all(color: AppTheme.line),
       ),
       child: ListTile(
-        leading: Icon(icon, color: AppTheme.green),
+        leading: Icon(icon, color: AppTheme.orange),
         title: Text(
           title,
           style: const TextStyle(

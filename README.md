@@ -16,7 +16,7 @@ still needs attention from a simple dashboard.
   and bathroom.
 - **Local-first:** Task changes are saved on the device with SharedPreferences.
   No account, network access, or backend is required.
-- **Material 3:** Responsive mobile navigation and a soft, accessible color
+- **Material 3:** Responsive mobile navigation with a clean orange-and-white
   palette.
 
 ## Run the app
