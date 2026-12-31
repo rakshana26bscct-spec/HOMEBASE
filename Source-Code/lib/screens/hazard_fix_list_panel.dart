@@ -8,6 +8,8 @@ import '../services/hazard_audit_storage_keys.dart';
 import '../services/safety_reminder_service.dart';
 import '../theme/app_theme.dart';
 
+enum _HazardRiskFilter { all, unrated, low, medium, high }
+
 class HazardFixListPanel extends StatefulWidget {
   const HazardFixListPanel({
     super.key,
@@ -31,11 +33,20 @@ class _HazardFixListPanelState extends State<HazardFixListPanel> {
   int _reminderHour = 9;
   int _reminderMinute = 0;
   String? _reminderError;
+  final TextEditingController _searchController = TextEditingController();
+  String _selectedRoom = '';
+  _HazardRiskFilter _selectedRisk = _HazardRiskFilter.all;
 
   @override
   void initState() {
     super.initState();
     _loadHazards();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   @override
@@ -170,6 +181,39 @@ class _HazardFixListPanelState extends State<HazardFixListPanel> {
 
   String _itemKey(_HazardFixItem item) =>
       'fix-hazard-${Uri.encodeComponent(item.room)}-${item.check.id}';
+
+  List<_HazardFixItem> get _filteredHazards {
+    final query = _searchController.text.trim().toLowerCase();
+    return _hazards.where((item) {
+      if (_selectedRoom.isNotEmpty && item.room != _selectedRoom) return false;
+      final matchesRisk = switch (_selectedRisk) {
+        _HazardRiskFilter.all => true,
+        _HazardRiskFilter.unrated => item.risk == null,
+        _HazardRiskFilter.low => item.risk == HazardRiskLevel.low,
+        _HazardRiskFilter.medium => item.risk == HazardRiskLevel.medium,
+        _HazardRiskFilter.high => item.risk == HazardRiskLevel.high,
+      };
+      if (!matchesRisk) return false;
+      if (query.isEmpty) return true;
+
+      final searchableText = [
+        item.room,
+        item.check.label,
+        item.check.solution,
+        item.note ?? '',
+        item.risk?.label ?? '',
+      ].join(' ').toLowerCase();
+      return searchableText.contains(query);
+    }).toList();
+  }
+
+  void _clearHazardFilters() {
+    _searchController.clear();
+    setState(() {
+      _selectedRoom = '';
+      _selectedRisk = _HazardRiskFilter.all;
+    });
+  }
 
   Future<void> _clearStoredRecheck(
     SharedPreferences preferences,
@@ -532,10 +576,134 @@ class _HazardFixListPanelState extends State<HazardFixListPanel> {
           ),
         ),
         _buildReminderCard(),
+        _buildHazardFilters(),
         Expanded(child: _buildHazardList()),
       ],
     );
   }
+
+  Widget _buildHazardFilters() {
+    final rooms = [
+      ...HomeRoom.defaultNames,
+      ...HomeRoom.normalizeCustomNames(widget.rooms),
+    ];
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(22, 0, 22, 12),
+      child: Column(
+        children: [
+          TextField(
+            key: const ValueKey('hazard-search'),
+            controller: _searchController,
+            onChanged: (_) => setState(() {}),
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(
+              hintText: 'Search hazards, rooms, fixes, or notes',
+              prefixIcon: const Icon(Icons.search_rounded),
+              suffixIcon: _searchController.text.isEmpty
+                  ? null
+                  : IconButton(
+                      key: const ValueKey('hazard-search-clear'),
+                      onPressed: () => setState(_searchController.clear),
+                      icon: const Icon(Icons.close_rounded),
+                      tooltip: 'Clear search',
+                    ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: InputDecorator(
+                  decoration: const InputDecoration(
+                    labelText: 'Room',
+                    contentPadding:
+                        EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  ),
+                  child: DropdownButtonHideUnderline(
+                    child: DropdownButton<String>(
+                      key: const ValueKey('hazard-room-filter'),
+                      value: _selectedRoom,
+                      isExpanded: true,
+                      items: [
+                        const DropdownMenuItem(
+                          value: '',
+                          child: Text('All rooms'),
+                        ),
+                        ...rooms.map(
+                          (room) => DropdownMenuItem(
+                            value: room,
+                            child: Text(
+                              room,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ),
+                      ],
+                      onChanged: (room) {
+                        if (room != null) {
+                          setState(() => _selectedRoom = room);
+                        }
+                      },
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: InputDecorator(
+                  decoration: const InputDecoration(
+                    labelText: 'Risk',
+                    contentPadding:
+                        EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  ),
+                  child: DropdownButtonHideUnderline(
+                    child: DropdownButton<_HazardRiskFilter>(
+                      key: const ValueKey('hazard-risk-filter'),
+                      value: _selectedRisk,
+                      isExpanded: true,
+                      items: _HazardRiskFilter.values
+                          .map(
+                            (filter) => DropdownMenuItem(
+                              value: filter,
+                              child: Text(_riskFilterLabel(filter)),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (filter) {
+                        if (filter != null) {
+                          setState(() => _selectedRisk = filter);
+                        }
+                      },
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (_searchController.text.isNotEmpty ||
+              _selectedRoom.isNotEmpty ||
+              _selectedRisk != _HazardRiskFilter.all)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                key: const ValueKey('hazard-clear-filters'),
+                onPressed: _clearHazardFilters,
+                child: const Text('Clear filters'),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  String _riskFilterLabel(_HazardRiskFilter filter) => switch (filter) {
+        _HazardRiskFilter.all => 'All risks',
+        _HazardRiskFilter.unrated => 'Unrated',
+        _HazardRiskFilter.low => 'Low',
+        _HazardRiskFilter.medium => 'Medium',
+        _HazardRiskFilter.high => 'High',
+      };
 
   Widget _buildReminderCard() {
     final service = SafetyReminderService.instance;
@@ -651,22 +819,74 @@ class _HazardFixListPanelState extends State<HazardFixListPanel> {
       );
     }
 
-    return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(22, 4, 22, 24),
-      itemCount: _hazards.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 10),
-      itemBuilder: (context, index) {
-        final item = _hazards[index];
-        return _HazardFixTile(
-          key: ValueKey(_itemKey(item)),
-          item: item,
-          isResolving: _resolvingRooms.contains(item.room),
-          onMarkRepairComplete: () => _markRepairComplete(item),
-          isRecheckSupported: SafetyReminderService.instance.isSupported,
-          onScheduleRecheck: () => _scheduleRecheck(item),
-          onCancelRecheck: () => _cancelRecheck(item),
-        );
-      },
+    final filteredHazards = _filteredHazards;
+    if (filteredHazards.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.search_off_rounded,
+                size: 44,
+                color: AppTheme.orange,
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'No hazards match these filters',
+                style: TextStyle(
+                  color: AppTheme.ink,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextButton(
+                onPressed: _clearHazardFilters,
+                child: const Text('Clear filters'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(22, 0, 22, 6),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              'Showing ${filteredHazards.length} of ${_hazards.length} unresolved hazards',
+              style: const TextStyle(
+                color: AppTheme.muted,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ),
+        Expanded(
+          child: ListView.separated(
+            padding: const EdgeInsets.fromLTRB(22, 4, 22, 24),
+            itemCount: filteredHazards.length,
+            separatorBuilder: (_, __) => const SizedBox(height: 10),
+            itemBuilder: (context, index) {
+              final item = filteredHazards[index];
+              return _HazardFixTile(
+                key: ValueKey(_itemKey(item)),
+                item: item,
+                isResolving: _resolvingRooms.contains(item.room),
+                onMarkRepairComplete: () => _markRepairComplete(item),
+                isRecheckSupported: SafetyReminderService.instance.isSupported,
+                onScheduleRecheck: () => _scheduleRecheck(item),
+                onCancelRecheck: () => _cancelRecheck(item),
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 }

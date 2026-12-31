@@ -30,9 +30,10 @@ Stairs, and Living Rooms. You can also create custom rooms from Audit.
 Room audits include fall-hazard checklists with practical solutions, risk
 ratings, notes, and room details. Room details and audit progress are saved
 locally per room. The Fix List has a Hazards view for unchecked room-audit
-items, with suggested fixes and a mark-repair-complete action. On Android, attach
-hazard photos from the gallery or camera; attachments are stored locally on the
-device. Android users can opt in to a daily safety-improvement reminder from
+items, with suggested fixes, text search, room and risk filters, and a
+mark-repair-complete action. On Android, attach hazard photos from the gallery
+or camera; attachments are stored locally on the device. Android users can opt
+in to a daily safety-improvement reminder from
 Fix List > Hazards and choose its local time (9:00 AM by default). Reminders are
 cancelled when no unchecked hazards remain. Each unchecked hazard can also have
 its own one-time re-check notification, scheduled for a chosen date and time;

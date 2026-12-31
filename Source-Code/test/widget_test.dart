@@ -274,6 +274,37 @@ void main() {
       find.textContaining('The rug edge curls near the bed.'),
       findsOneWidget,
     );
+    expect(find.byKey(const ValueKey('hazard-room-filter')), findsOneWidget);
+    expect(find.byKey(const ValueKey('hazard-risk-filter')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('hazard-room-filter')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bedroom').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Showing 6 of 43 unresolved hazards'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('hazard-risk-filter')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('High').last);
+    await tester.pumpAndSettle();
+    expect(find.text('No hazards match these filters'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('hazard-clear-filters')));
+    await tester.pumpAndSettle();
+
+    final hazardSearch = find.byKey(const ValueKey('hazard-search'));
+    await tester.ensureVisible(hazardSearch);
+    await tester.enterText(hazardSearch, 'rug edge curls');
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('fix-hazard-Bedroom-secure_rugs')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('fix-hazard-Bedroom-clear_cords')),
+      findsNothing,
+    );
+    await tester.tap(find.byKey(const ValueKey('hazard-search-clear')));
+    await tester.pumpAndSettle();
+
     final bedroomRugFix =
         find.byKey(const ValueKey('fix-hazard-Bedroom-secure_rugs'));
     await tester.scrollUntilVisible(bedroomRugFix, 200);
