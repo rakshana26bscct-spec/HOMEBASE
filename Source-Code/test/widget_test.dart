@@ -10,9 +10,13 @@ void main() {
 
   testWidgets('Homebase shell and household navigation render', (tester) async {
     await tester.pumpWidget(const HomebaseApp());
+    expect(find.text('A little more at home.'), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 1600));
     await tester.pumpAndSettle();
 
     expect(find.text('HOMEBASE'), findsOneWidget);
+    expect(find.text('A little more at home.'), findsNothing);
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Tasks'), findsOneWidget);
     expect(find.text('Spaces'), findsOneWidget);
@@ -23,6 +27,7 @@ void main() {
   testWidgets('Tasks screen supports filtering and adding a task',
       (tester) async {
     await tester.pumpWidget(const HomebaseApp());
+    await tester.pump(const Duration(milliseconds: 1600));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Tasks').last);

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -7,6 +8,7 @@ import 'models/home_task.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/spaces_screen.dart';
+import 'screens/splash_screen.dart';
 import 'screens/tasks_screen.dart';
 import 'theme/app_theme.dart';
 
@@ -20,11 +22,22 @@ class HomebaseApp extends StatefulWidget {
 class _HomebaseAppState extends State<HomebaseApp> {
   int _selectedIndex = 0;
   List<HomeTask> _tasks = HomeTask.samples;
+  bool _splashComplete = false;
+  Timer? _splashTimer;
 
   @override
   void initState() {
     super.initState();
     _restoreTasks();
+    _splashTimer = Timer(const Duration(milliseconds: 1550), () {
+      if (mounted) setState(() => _splashComplete = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _splashTimer?.cancel();
+    super.dispose();
   }
 
   Future<void> _restoreTasks() async {
@@ -113,34 +126,43 @@ class _HomebaseAppState extends State<HomebaseApp> {
       title: 'HOMEBASE',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
-      home: Scaffold(
-        body: IndexedStack(index: _selectedIndex, children: screens),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: _selectedIndex,
-          onDestinationSelected: (index) => setState(() => _selectedIndex = index),
-          destinations: const [
-            NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home_rounded),
-              label: 'Home',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.checklist_rounded),
-              label: 'Tasks',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.weekend_outlined),
-              selectedIcon: Icon(Icons.weekend_rounded),
-              label: 'Spaces',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.person_outline_rounded),
-              selectedIcon: Icon(Icons.person_rounded),
-              label: 'Profile',
-            ),
-          ],
+      home: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 350),
+        transitionBuilder: (child, animation) =>
+            FadeTransition(opacity: animation, child: child),
+        child: _splashComplete
+            ? Scaffold(
+                key: const ValueKey('homebase-app'),
+                body: IndexedStack(index: _selectedIndex, children: screens),
+                bottomNavigationBar: NavigationBar(
+                  selectedIndex: _selectedIndex,
+                  onDestinationSelected: (index) =>
+                      setState(() => _selectedIndex = index),
+                  destinations: const [
+                    NavigationDestination(
+                      icon: Icon(Icons.home_outlined),
+                      selectedIcon: Icon(Icons.home_rounded),
+                      label: 'Home',
+                    ),
+                    NavigationDestination(
+                      icon: Icon(Icons.checklist_rounded),
+                      label: 'Tasks',
+                    ),
+                    NavigationDestination(
+                      icon: Icon(Icons.weekend_outlined),
+                      selectedIcon: Icon(Icons.weekend_rounded),
+                      label: 'Spaces',
+                    ),
+                    NavigationDestination(
+                      icon: Icon(Icons.person_outline_rounded),
+                      selectedIcon: Icon(Icons.person_rounded),
+                      label: 'Profile',
+                    ),
+                  ],
+                ),
+              )
+            : const SplashScreen(key: ValueKey('homebase-splash')),
         ),
-      ),
     );
   }
 }
