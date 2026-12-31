@@ -112,7 +112,7 @@ class _HazardFixListPanelState extends State<HazardFixListPanel> {
   String _itemKey(_HazardFixItem item) =>
       'fix-hazard-${Uri.encodeComponent(item.room)}-${item.check.id}';
 
-  Future<void> _markResolved(_HazardFixItem item) async {
+  Future<void> _markRepairComplete(_HazardFixItem item) async {
     if (_resolvingRooms.contains(item.room)) return;
     setState(() => _resolvingRooms.add(item.room));
 
@@ -160,7 +160,7 @@ class _HazardFixListPanelState extends State<HazardFixListPanel> {
               ),
               const SizedBox(height: 4),
               const Text(
-                'Unchecked items from each room audit appear here. Mark a hazard resolved after addressing it or checking it clear.',
+                'Unchecked items from each room audit appear here. Mark a repair complete after fixing a hazard or confirming it is clear.',
                 style: TextStyle(color: AppTheme.muted, height: 1.4),
               ),
             ],
@@ -236,7 +236,7 @@ class _HazardFixListPanelState extends State<HazardFixListPanel> {
           key: ValueKey(_itemKey(item)),
           item: item,
           isResolving: _resolvingRooms.contains(item.room),
-          onMarkResolved: () => _markResolved(item),
+          onMarkRepairComplete: () => _markRepairComplete(item),
         );
       },
     );
@@ -264,12 +264,12 @@ class _HazardFixTile extends StatelessWidget {
     super.key,
     required this.item,
     required this.isResolving,
-    required this.onMarkResolved,
+    required this.onMarkRepairComplete,
   });
 
   final _HazardFixItem item;
   final bool isResolving;
-  final VoidCallback onMarkResolved;
+  final VoidCallback onMarkRepairComplete;
 
   @override
   Widget build(BuildContext context) {
@@ -353,9 +353,9 @@ class _HazardFixTile extends StatelessWidget {
           Align(
             alignment: Alignment.centerRight,
             child: OutlinedButton.icon(
-              onPressed: isResolving ? null : onMarkResolved,
+              onPressed: isResolving ? null : onMarkRepairComplete,
               icon: const Icon(Icons.check_circle_outline_rounded),
-              label: Text(isResolving ? 'Saving...' : 'Mark resolved'),
+              label: Text(isResolving ? 'Saving...' : 'Mark repair complete'),
             ),
           ),
         ],

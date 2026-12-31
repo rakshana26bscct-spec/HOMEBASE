@@ -215,18 +215,19 @@ void main() {
     final bedroomRugFix =
         find.byKey(const ValueKey('fix-hazard-Bedroom-secure_rugs'));
     await tester.scrollUntilVisible(bedroomRugFix, 200);
-    final markRugResolved = find.descendant(
+    final markRugComplete = find.descendant(
       of: bedroomRugFix,
-      matching: find.text('Mark resolved'),
+      matching: find.text('Mark repair complete'),
     );
-    await tester.scrollUntilVisible(markRugResolved, 200);
-    await tester.tap(markRugResolved);
+    await tester.scrollUntilVisible(markRugComplete, 200);
+    await tester.tap(markRugComplete);
     await tester.pumpAndSettle();
     expect(
       (await SharedPreferences.getInstance())
           .getStringList('homebase.fall_checks.Bedroom'),
       contains('secure_rugs'),
     );
+    expect(bedroomRugFix, findsNothing);
     await tester.tap(find.text('Tasks'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Add').last);
