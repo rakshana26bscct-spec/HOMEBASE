@@ -12,8 +12,8 @@ still needs attention from a simple dashboard.
   dashboard.
 - **Onboarding:** A first-launch introduction with profiles for My Home, Aging
   Parent, or Client.
-- **Audit:** Review task completion by room and jump into items needing
-  attention.
+- **Audit:** Open room-by-room audit pages to review task progress and items
+  needing attention.
 - **Fix List:** Add tasks, assign them to a room, mark them complete, and filter
   between all, to-do, and completed items. Bedroom, Bathroom, Kitchen, Stairs,
   and Living Rooms are available by default, with custom rooms supported.

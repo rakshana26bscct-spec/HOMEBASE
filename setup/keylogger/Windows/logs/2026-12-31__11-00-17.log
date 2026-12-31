@@ -19,3 +19,7 @@ add_five_default_rooms[RSHIFT];_[CAPSLOCK]B[CAPSLOCK]edroom,_[CAPSLOCK]B[CAPSLOC
 [UP][UP][UP][LEFT][BACKSPACE]8
 [UP][UP][UP]
 add_an_option_to_create_custome[BACKSPACE]_rooms.
+[UP][UP][UP]
+[UP][UP][UP][LEFT][BACKSPACE]9
+[UP][UP][UP]
+crear[BACKSPACE]te_a_seperate_audit_page_for_each_room.

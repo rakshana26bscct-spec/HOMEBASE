@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/home_room.dart';
 import '../models/home_task.dart';
 import '../theme/app_theme.dart';
+import 'room_audit_screen.dart';
 
 class AuditScreen extends StatelessWidget {
   const AuditScreen({
@@ -79,6 +80,17 @@ class AuditScreen extends StatelessWidget {
             (room) => _RoomAuditCard(
               room: room,
               tasks: rooms[room]!,
+              onTap: () {
+                Navigator.of(context).push<void>(
+                  MaterialPageRoute<void>(
+                    builder: (_) => RoomAuditScreen(
+                      room: room,
+                      tasks: rooms[room]!,
+                      onReviewFixes: onReviewFixes,
+                    ),
+                  ),
+                );
+              },
             ),
           ),
         ],
@@ -269,10 +281,15 @@ class _CountMetric extends StatelessWidget {
 }
 
 class _RoomAuditCard extends StatelessWidget {
-  const _RoomAuditCard({required this.room, required this.tasks});
+  const _RoomAuditCard({
+    required this.room,
+    required this.tasks,
+    required this.onTap,
+  });
 
   final String room;
   final List<HomeTask> tasks;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -289,58 +306,68 @@ class _RoomAuditCard extends StatelessWidget {
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
+      child: Material(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppTheme.line),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: AppTheme.orangeSoft,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: const Icon(
-              Icons.meeting_room_outlined,
-              color: AppTheme.orange,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: const BorderSide(color: AppTheme.line),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(18),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
               children: [
-                Text(
-                  room,
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        color: AppTheme.ink,
-                        fontWeight: FontWeight.w700,
-                      ),
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: AppTheme.orangeSoft,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: const Icon(
+                    Icons.meeting_room_outlined,
+                    color: AppTheme.orange,
+                  ),
                 ),
-                const SizedBox(height: 3),
-                Text(
-                  !hasTasks
-                      ? 'No tasks yet'
-                      : openCount == 0
-                          ? '$completedCount completed'
-                          : '$openCount to do · $completedCount completed',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: AppTheme.muted,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        room,
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                              color: AppTheme.ink,
+                              fontWeight: FontWeight.w700,
+                            ),
                       ),
+                      const SizedBox(height: 3),
+                      Text(
+                        !hasTasks
+                            ? 'No tasks yet'
+                            : openCount == 0
+                                ? '$completedCount completed'
+                                : '$openCount to do · $completedCount completed',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: AppTheme.muted,
+                            ),
+                      ),
+                    ],
+                  ),
                 ),
+                Icon(
+                  statusIcon,
+                  color: statusColor,
+                  size: 20,
+                ),
+                const SizedBox(width: 4),
+                const Icon(Icons.chevron_right_rounded, color: AppTheme.muted),
               ],
             ),
           ),
-          Icon(
-            statusIcon,
-            color: statusColor,
-            size: 20,
-          ),
-        ],
+        ),
       ),
     );
   }

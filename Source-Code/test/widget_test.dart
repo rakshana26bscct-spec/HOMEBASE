@@ -63,6 +63,14 @@ void main() {
       contains('Garage'),
     );
 
+    await tester.ensureVisible(find.text('Bedroom'));
+    await tester.tap(find.text('Bedroom'));
+    await tester.pumpAndSettle();
+    expect(find.text('Room audit'), findsOneWidget);
+    expect(find.text('Change the bed sheets'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
     await tester.tap(find.text('Fix List').last);
     await tester.pumpAndSettle();
     expect(find.text('Fix list'), findsOneWidget);
