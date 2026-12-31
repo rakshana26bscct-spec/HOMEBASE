@@ -2,11 +2,41 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:homebase/app.dart';
+import 'package:homebase/models/fall_hazard_check.dart';
+import 'package:homebase/models/home_room.dart';
 import 'package:homebase/theme/app_theme.dart';
 
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+  });
+
+  test('fall hazard checks cover default and custom rooms', () {
+    const roomSpecificChecks = {
+      HomeRoom.bedroom: 'bedside_light',
+      HomeRoom.bathroom: 'bath_mat',
+      HomeRoom.kitchen: 'kitchen_spills',
+      HomeRoom.stairs: 'stair_handrail',
+      HomeRoom.livingRooms: 'living_paths',
+    };
+    const commonChecks = [
+      'clear_path',
+      'secure_rugs',
+      'clear_cords',
+      'good_lighting',
+      'dry_floor',
+    ];
+
+    for (final room in HomeRoom.defaultNames) {
+      final checkIds =
+          FallHazardChecks.forRoom(room).map((check) => check.id).toList();
+      expect(checkIds, containsAll(commonChecks));
+      expect(checkIds, contains(roomSpecificChecks[room]));
+    }
+
+    final customCheckIds =
+        FallHazardChecks.forRoom('Garage').map((check) => check.id).toList();
+    expect(customCheckIds, containsAll(commonChecks));
   });
 
   testWidgets('Homebase shell and household navigation render', (tester) async {
@@ -68,6 +98,29 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Room audit'), findsOneWidget);
     expect(find.text('Change the bed sheets'), findsOneWidget);
+    expect(find.text('Fall hazard checklist'), findsOneWidget);
+    expect(find.text('A bedside light is within easy reach.'), findsOneWidget);
+    const walkwaysCheck = 'Walkways are clear of clutter and obstacles.';
+    await tester.ensureVisible(find.text(walkwaysCheck));
+    await tester.tap(find.text(walkwaysCheck));
+    await tester.pumpAndSettle();
+    expect(
+      (await SharedPreferences.getInstance())
+          .getStringList('homebase.fall_checks.Bedroom'),
+      contains('clear_path'),
+    );
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Bedroom'));
+    await tester.tap(find.text('Bedroom'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text(walkwaysCheck));
+    expect(
+      tester.widgetList<CheckboxListTile>(find.byType(CheckboxListTile)).any(
+            (tile) => tile.value == true,
+          ),
+      isTrue,
+    );
     await tester.pageBack();
     await tester.pumpAndSettle();
 

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import '../models/fall_hazard_check.dart';
 import '../models/home_task.dart';
 import '../theme/app_theme.dart';
 
-class RoomAuditScreen extends StatelessWidget {
+class RoomAuditScreen extends StatefulWidget {
   const RoomAuditScreen({
     super.key,
     required this.room,
@@ -16,14 +18,89 @@ class RoomAuditScreen extends StatelessWidget {
   final VoidCallback onReviewFixes;
 
   @override
+  State<RoomAuditScreen> createState() => _RoomAuditScreenState();
+}
+
+class _RoomAuditScreenState extends State<RoomAuditScreen> {
+  Set<String> _checkedHazards = {};
+  bool _isLoadingChecks = true;
+  bool _isSavingChecks = false;
+
+  String get _checklistPreferenceKey =>
+      'homebase.fall_checks.${Uri.encodeComponent(widget.room)}';
+
+  @override
+  void initState() {
+    super.initState();
+    _restoreHazardChecks();
+  }
+
+  Future<void> _restoreHazardChecks() async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      final savedChecks =
+          preferences.getStringList(_checklistPreferenceKey) ?? [];
+      if (mounted) setState(() => _checkedHazards = savedChecks.toSet());
+    } on Object catch (error) {
+      _showStorageError('Could not load this room checklist: $error');
+    } finally {
+      if (mounted) setState(() => _isLoadingChecks = false);
+    }
+  }
+
+  Future<void> _toggleHazard(String id, bool isChecked) async {
+    if (_isLoadingChecks || _isSavingChecks) return;
+
+    final previousChecks = _checkedHazards;
+    final updatedChecks = Set<String>.from(_checkedHazards);
+    if (isChecked) {
+      updatedChecks.add(id);
+    } else {
+      updatedChecks.remove(id);
+    }
+    setState(() {
+      _checkedHazards = updatedChecks;
+      _isSavingChecks = true;
+    });
+
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      final saved = await preferences.setStringList(
+        _checklistPreferenceKey,
+        updatedChecks.toList()..sort(),
+      );
+      if (!saved) throw StateError('The device did not save this checklist.');
+    } on Object catch (error) {
+      if (mounted) {
+        setState(() => _checkedHazards = previousChecks);
+        _showStorageError('Could not save this checklist: $error');
+      }
+    } finally {
+      if (mounted) setState(() => _isSavingChecks = false);
+    }
+  }
+
+  void _showStorageError(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final completedTasks = tasks.where((task) => task.isComplete).toList();
-    final openTasks = tasks.where((task) => !task.isComplete).toList();
-    final progress =
-        tasks.isEmpty ? 0.0 : completedTasks.length / tasks.length;
+    final completedTasks =
+        widget.tasks.where((task) => task.isComplete).toList();
+    final openTasks = widget.tasks.where((task) => !task.isComplete).toList();
+    final hazards = FallHazardChecks.forRoom(widget.room);
+    final checkedCount =
+        hazards.where((hazard) => _checkedHazards.contains(hazard.id)).length;
+    final progress = widget.tasks.isEmpty
+        ? 0.0
+        : completedTasks.length / widget.tasks.length;
 
     return Scaffold(
-      appBar: AppBar(title: Text(room)),
+      appBar: AppBar(title: Text(widget.room)),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(22, 18, 22, 28),
@@ -37,24 +114,60 @@ class RoomAuditScreen extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              'Review tasks and progress for $room.',
+              'Review tasks and progress for ${widget.room}.',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: AppTheme.muted,
                   ),
             ),
             const SizedBox(height: 20),
             _RoomProgressCard(
-              room: room,
-              taskCount: tasks.length,
+              room: widget.room,
+              taskCount: widget.tasks.length,
               completedCount: completedTasks.length,
               openCount: openTasks.length,
               progress: progress,
             ),
             const SizedBox(height: 24),
+            _SectionHeading(
+              title: 'Fall hazard checklist',
+              count: '$checkedCount/${hazards.length}',
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Mark items after checking them. Leave concerns unchecked for follow-up.',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: AppTheme.muted,
+                    height: 1.4,
+                  ),
+            ),
+            const SizedBox(height: 10),
+            if (_isLoadingChecks)
+              const Text(
+                'Loading checklist...',
+                style: TextStyle(color: AppTheme.muted),
+              )
+            else
+              ...hazards.map(
+                (hazard) => _HazardCheckTile(
+                  label: hazard.label,
+                  isChecked: _checkedHazards.contains(hazard.id),
+                  enabled: !_isSavingChecks,
+                  onChanged: (value) =>
+                      _toggleHazard(hazard.id, value ?? false),
+                ),
+              ),
+            const SizedBox(height: 4),
+            Text(
+              'This checklist is a starting point, not a full safety assessment.',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: AppTheme.muted,
+                  ),
+            ),
+            const SizedBox(height: 24),
             if (openTasks.isNotEmpty) ...[
               _SectionHeading(
                 title: 'Needs attention',
-                count: openTasks.length,
+                count: '${openTasks.length}',
               ),
               const SizedBox(height: 10),
               ...openTasks.map(
@@ -65,14 +178,14 @@ class RoomAuditScreen extends StatelessWidget {
             if (completedTasks.isNotEmpty) ...[
               _SectionHeading(
                 title: 'Completed',
-                count: completedTasks.length,
+                count: '${completedTasks.length}',
               ),
               const SizedBox(height: 10),
               ...completedTasks.map(
                 (task) => _RoomTaskTile(task: task, isComplete: true),
               ),
             ],
-            if (tasks.isEmpty)
+            if (widget.tasks.isEmpty)
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
@@ -89,13 +202,57 @@ class RoomAuditScreen extends StatelessWidget {
             FilledButton.icon(
               onPressed: () {
                 Navigator.of(context).pop();
-                onReviewFixes();
+                widget.onReviewFixes();
               },
               icon: const Icon(Icons.checklist_rounded),
-              label: Text(tasks.isEmpty ? 'Add tasks in Fix List' : 'Open Fix List'),
+              label: Text(
+                widget.tasks.isEmpty
+                    ? 'Add tasks in Fix List'
+                    : 'Open Fix List',
+              ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _HazardCheckTile extends StatelessWidget {
+  const _HazardCheckTile({
+    required this.label,
+    required this.isChecked,
+    required this.enabled,
+    required this.onChanged,
+  });
+
+  final String label;
+  final bool isChecked;
+  final bool enabled;
+  final ValueChanged<bool?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppTheme.line),
+      ),
+      child: CheckboxListTile(
+        value: isChecked,
+        onChanged: enabled ? onChanged : null,
+        controlAffinity: ListTileControlAffinity.leading,
+        activeColor: AppTheme.orange,
+        title: Text(
+          label,
+          style: const TextStyle(
+            color: AppTheme.ink,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
     );
   }
@@ -175,7 +332,7 @@ class _SectionHeading extends StatelessWidget {
   const _SectionHeading({required this.title, required this.count});
 
   final String title;
-  final int count;
+  final String count;
 
   @override
   Widget build(BuildContext context) {
